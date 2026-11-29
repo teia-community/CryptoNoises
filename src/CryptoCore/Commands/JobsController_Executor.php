@@ -40,9 +40,17 @@ trait JobsController_Executor
         $tsLockChecked = 0.0;   // 0 forces a check on the first iteration
         $isLocked      = false;
 
+        $closedAt = 0.0;
+
         while (true)
         {
-            Vss::dbCloseAll();
+            // Reconnecting before every task was hundreds of new connections a second across the workers; a
+            // dropped connection is reopened anyway (VssDb retries on 2006)
+            if (Time::Microtime() - $closedAt >= 60)
+            {
+                Vss::dbCloseAll();
+                $closedAt = Time::Microtime();
+            }
 
             // Between tasks only: a claimed task is always finished and closed, never abandoned in 'syncing'
             if (Time::Microtime() - $tsStart > $timeLimit || Shutdown::Requested())
