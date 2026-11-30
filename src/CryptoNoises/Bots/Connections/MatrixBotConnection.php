@@ -266,17 +266,8 @@ class MatrixBotConnection
     /** Previews this install serves are read from disk; anything else is downloaded like any untrusted URL */
     private static function ReadImage(string $url): ?string
     {
-        $localBase = rtrim(\CryptoNoisesTezos\Config::cfg()->ipfsLocalBaseUrl, '/');
-        $localPath = rtrim(\CryptoNoisesTezos\Config::cfg()->ipfsLocalBasePath, '/');
-
-        if ($localBase !== '' && $localPath !== '' && str_starts_with($url, $localBase.'/'))
-        {
-            $relative = rawurldecode(substr(parse_url($url, PHP_URL_PATH) ?? '', strlen((string) parse_url($localBase, PHP_URL_PATH))));
-            $file     = realpath($localPath.'/'.ltrim($relative, '/'));
-
-            if ($file !== false && str_starts_with($file, realpath($localPath).'/') && filesize($file) <= self::kMAX_IMAGE_BYTES)
-                return file_get_contents($file);
-        }
+        if (($file = \CryptoNoises\Bots\Helpers\LocalMedia::PathForUrl($url)) !== null)
+            return file_get_contents($file);
 
         $response = SafeCurl::Fetch($url, 20, self::kMAX_IMAGE_BYTES);
 

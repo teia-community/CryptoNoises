@@ -87,10 +87,13 @@ class SyncTokenMetadata extends AbstractJob
 
             // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-            Models\Queues\QueueIpfsPrimary::model()->push([
-                'contract_adid' => $token->contractAdid,
-                'token_unid'    => $token->tokenUnid,
-            ], $taskItem['sync_mode']);
+            // Previews only for tokens found near the chain head, or asked for on activity (EventFlow::save): making
+            // one for every historic token would take months. Those tasks carry a raised priority, passed on here.
+            if (\CryptoCore\Models\Queues\QueueAbstract::$defaultPriority < \CryptoCore\Models\Queues\QueueAbstract::kPRIORITY_Default)
+                Models\Queues\QueueIpfsPrimary::model()->push([
+                    'contract_adid' => $token->contractAdid,
+                    'token_unid'    => $token->tokenUnid,
+                ], $taskItem['sync_mode']);
 
             return JobResult::Completed();
         }

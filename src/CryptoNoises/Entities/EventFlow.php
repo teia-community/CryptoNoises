@@ -101,6 +101,51 @@ class EventFlow
         $this->entity_subid             = $uniqueSubId;
     }
 
+    const kPREVIEW_WAIT_SEC = 60;
+
+    /** @var array<string, true> tokens whose preview this process already asked for */
+    private static array $previewRequested = [];
+
+    /**
+     * Previews are made for tokens found near the chain head (SyncTokenMetadata); an older token gets one here, when
+     * something happens to it. Its metadata comes first if that is not synced yet: the metadata job then asks for
+     * the preview, at the priority it inherits. False when nothing was asked for.
+     */
+    private static function RequestPreview(string $tokenAddress, string $tokenId): bool
+    {
+        $key = "$tokenAddress:$tokenId";
+
+        if (isset(self::$previewRequested[$key]))
+            return false;
+
+        $adid = \CryptoNoisesTezos\Core\TezosAddress::GetAdidByAddress($tokenAddress);
+        $unid = \CryptoNoisesTezos\Entities\Token::PackTokenIdToUnid($tokenId, false);
+
+        if ($adid === null || $unid === null)
+            return false;
+
+        $item  = \CryptoNoisesTezos\Models\Tokens::model()->getItem($adid, $unid);
+        $Q     = \CryptoCore\Models\Queues\QueueAbstract::class;
+        $task  = ['contract_adid' => $adid, 'token_unid' => $unid];
+
+        if ($item === null)
+            return false;
+
+        if (count(self::$previewRequested) > 10000)
+            self::$previewRequested = [];
+
+        if ($item['metadata_state'] == \CryptoNoisesTezos\Models\Tokens::kMETADATA_STATE_Idle)
+            \CryptoNoisesTezos\Models\Queues\QueueTokensMetadata::model()->push($task, null, $Q::kPRIORITY_Fresh);
+        else if ($item['metadata_state'] == \CryptoNoisesTezos\Models\Tokens::kMETADATA_STATE_Success
+                 && $item['preview_state'] == \CryptoNoisesTezos\Models\Tokens::kPREVIEW_STATE_Idle)
+            \CryptoNoisesTezos\Models\Queues\QueueIpfsPrimary::model()->push($task, null, $Q::kPRIORITY_Fresh);
+        else
+            return false;       // being made, made already, or impossible
+
+        self::$previewRequested[$key] = true;
+        return true;
+    }
+
     /** Catching up on history: older events are neither notified nor recorded */
     public function isTooOldToNotify(): bool
     {
@@ -336,6 +381,8 @@ class EventFlow
     // TODO: this method is heavy: 500 transactions / saves take about 120-150 seconds.
     public function save(): bool
     {
+        Models\EventsNotifications::$delaySec = 0;
+
         // Catching up on history: nobody is notified about these, and nothing else reads events_flow
         if ($this->isTooOldToNotify())
             return true;
@@ -442,6 +489,11 @@ class EventFlow
         }
 
         //--------------------------------------------------------------------------------------------------------------
+
+        // A historic token gets its preview when something happens to it; its notifications wait for it a little
+        if ($tokenEntity && $tokenEntity->isNftToken() && $tokenEntity->thumbnailUrl === null
+            && self::RequestPreview($this->token_address, (string) $this->token_id))
+            Models\EventsNotifications::$delaySec = self::kPREVIEW_WAIT_SEC;
 
         $senderAdid  = Address::GetOrCreateAdid($senderAddress);
         $targetAdid  = Address::GetOrCreateAdid($targetAddress);

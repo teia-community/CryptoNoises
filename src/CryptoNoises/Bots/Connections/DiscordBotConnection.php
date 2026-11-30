@@ -645,12 +645,25 @@ class DiscordBotConnection
 
         $wEmbed->setUrl($notification->getUrl());
 
-        if ($notification->hasPreviewAnimationUrl())
-            $wEmbed->setImage($notification->getPreviewAnimationUrl());
-        else
-            $wEmbed->setImage($notification->getPreviewThumbnailUrl());
+        // Our own previews go along as attachments: their URL is often not reachable from Discord
+        $attach = function (?string $url) use ($messageBuilder): ?string
+        {
+            $file = \CryptoNoises\Bots\Helpers\LocalMedia::PathForUrl($url);
 
-        $wEmbed->setThumbnail($notification->getThumbnailUrl());
+            if ($file === null)
+                return $url;
+
+            $name = basename($file);
+            $messageBuilder->addFile($file, $name);
+            return 'attachment://'.$name;
+        };
+
+        if ($notification->hasPreviewAnimationUrl())
+            $wEmbed->setImage($attach($notification->getPreviewAnimationUrl()));
+        else
+            $wEmbed->setImage($attach($notification->getPreviewThumbnailUrl()));
+
+        $wEmbed->setThumbnail($attach($notification->getThumbnailUrl()));
         $wEmbed->setColor($notification->getColor());
 
         // video previews are not sent to Discord
