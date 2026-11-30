@@ -143,9 +143,10 @@ trait Token_Metadata
 
         $this->royalties = [];
 
-        if (isset($json['royalties']) && is_array($json['royalties']) && is_array($json['royalties']['shares']))
+        // Some tokens carry royalties without shares or decimals
+        if (isset($json['royalties']) && is_array($json['royalties']) && is_array($json['royalties']['shares'] ?? null))
         {
-            $decimals = $json['royalties']['decimals'];
+            $decimals = $json['royalties']['decimals'] ?? null;
 
             if ($decimals !== null)
             {
@@ -345,7 +346,8 @@ trait Token_Metadata
 
     private function extractString(array &$json, string $key, ?int $maxLength = null): ?string
     {
-        if (!isset($json[$key]))
+        // A list or an object where a string belongs is not one
+        if (!isset($json[$key]) || !is_scalar($json[$key]))
             return null;
 
         $value = (string) $json[$key];

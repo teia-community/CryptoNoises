@@ -29,17 +29,8 @@ abstract class DiscordAbstractThread
         {
             $logger = new Logger('Logger');
 
-            if ($this->logVerbose)
-            {
-                $logger->pushHandler(new StreamHandler('php://stdout', Level::Info));
-            }
-            else
-            {
-                $scope = explode('\\', get_class($this));
-                $scope = array_pop($scope);
-
-                $logger->pushHandler(new StreamHandler(VssCfg::cfg()->pathLog."/$scope-".date('Ymd').".log", Level::Warning));
-            }
+            // stdout, like the other containers: info when verbose, warnings and up otherwise
+            $logger->pushHandler(new StreamHandler('php://stdout', $this->logVerbose ? Level::Info : Level::Warning));
 
             $this->discord = new Discord([
                 'token'   => $this->discordToken,

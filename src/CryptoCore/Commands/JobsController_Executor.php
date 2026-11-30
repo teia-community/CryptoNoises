@@ -42,6 +42,10 @@ trait JobsController_Executor
 
         $closedAt = 0.0;
 
+        // A line a minute on stdout: what the worker did
+        $stats   = [];
+        $statsAt = Time::Microtime();
+
         while (true)
         {
             // Reconnecting before every task was hundreds of new connections a second across the workers; a
@@ -145,6 +149,20 @@ trait JobsController_Executor
             }
 
             VssCfg::cfg()->popErrorReportingScope();
+
+            $stats[$result->code()] = ($stats[$result->code()] ?? 0) + 1;
+
+            if (Time::Microtime() - $statsAt >= 60)
+            {
+                $this->logMsg(sprintf("%s %s: %d done, %d postponed, %d failed in %ds", date('H:i:s'), $jobId,
+                    $stats[JobResult::kCompleted] ?? 0,
+                    ($stats[JobResult::kFailedAndPostpone] ?? 0) + ($stats[JobResult::kFailedAndRepeat] ?? 0),
+                    $stats[JobResult::kFailedAndClose] ?? 0,
+                    round(Time::Microtime() - $statsAt)), "\n", true);
+
+                $stats   = [];
+                $statsAt = Time::Microtime();
+            }
 
             if ($limit > 0 && --$limit == 0)
                 break;

@@ -39,6 +39,9 @@ class EventsNotifications extends VssModel
         throw new \InvalidArgumentException("Unknown platform [$platform]");
     }
 
+    /** Seconds the notifications being queued wait: set by EventFlow::save() while a preview is being made */
+    public static int $delaySec = 0;
+
     public function insertNotifyTask(string $platform, int $userId,
                                      ?int $ownerAdid, ?string $ownerAddress,
                                      int $eventFlowId,
@@ -58,9 +61,12 @@ class EventsNotifications extends VssModel
             'note'                  => $note,
         ];
 
-        // Due at the end of the user's current digest window (windows aligned on the clock)
+        // Due at the end of the user's current digest window (windows aligned on the clock), or after a short wait
+        // for a preview being made (EventFlow::RequestPreview); a delayed row is sent like a digest of one
         if ($digestMinutes > 0)
             $item['notify_after'] = VssDbExp::query('FROM_UNIXTIME(CEIL(UNIX_TIMESTAMP() / '.($digestMinutes * 60).') * '.($digestMinutes * 60).')');
+        else if (self::$delaySec > 0)
+            $item['notify_after'] = VssDbExp::query('NOW() + INTERVAL '.(int) self::$delaySec.' SECOND');
 
         return Vss::db()->insert($this->tableName($platform), $item);
     }

@@ -405,6 +405,14 @@ class TelegramBotConnection
         }
     }
 
+    /** Our own previews go up as files: their URL is often not reachable from Telegram */
+    private static function Upload(?string $url): \TuriBot\InputFile|string|null
+    {
+        $file = \CryptoNoises\Bots\Helpers\LocalMedia::PathForUrl($url);
+
+        return $file !== null ? new \TuriBot\InputFile($file) : $url;
+    }
+
     public function sendPhoto($imageUrl, $caption, $inlineKeyboard=null): ?int
     {
         $this->lastSendError = null;
@@ -418,7 +426,7 @@ class TelegramBotConnection
 
             $result = $this->throttled(fn () => $this->client->sendPhoto(
                 chat_id:        $this->user->platformChannelId,
-                photo:          $imageUrl,
+                photo:          self::Upload($imageUrl),
                 caption:        $caption,
                 parse_mode:     self::FORMAT_HTML,
                 reply_markup:   $menu
@@ -457,8 +465,8 @@ class TelegramBotConnection
 
             $result = $this->throttled(fn () => $this->client->sendAnimation(
                 chat_id:        $this->user->platformChannelId,
-                animation:      $animeUrl,
-                thumbnail:      $thumbUrl,
+                animation:      self::Upload($animeUrl),
+                thumbnail:      self::Upload($thumbUrl),
                 caption:        $caption,
                 parse_mode:     self::FORMAT_HTML,
                 reply_markup:   $menu
@@ -498,8 +506,8 @@ class TelegramBotConnection
 
             $result = $this->throttled(fn () => $this->client->sendVideo(
                 chat_id:        $this->user->platformChannelId,
-                video:          $videoUrl,
-                thumbnail:      $thumbUrl,
+                video:          self::Upload($videoUrl),
+                thumbnail:      self::Upload($thumbUrl),
                 caption:        $caption,
                 parse_mode:     self::FORMAT_HTML,
                 reply_markup:   $menu

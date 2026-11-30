@@ -72,9 +72,26 @@ class VssCfg
         $this->applyErrorReportingScope();
     }
 
+    private ?bool $errorLogToFiles = null;
+
+    /**
+     * Containers log PHP errors to stderr (docker/php/php.ini): they stay there, and the scope only names the alert
+     * (Vss::initialize). Elsewhere each scope gets its own file, which /lifecycle/check/error-logs turns into alerts.
+     */
+    public function isErrorLogToFiles(): bool
+    {
+        return $this->errorLogToFiles ??= !preg_match('#^(/proc/self/fd/2|/dev/stderr|php://stderr)$#', (string) ini_get('error_log'));
+    }
+
+    public function errorScope(): string
+    {
+        return join('.', $this->errorScopesStack);
+    }
+
     private function applyErrorReportingScope(): void
     {
-        ini_set('error_log',  $this->pathLog.'/php_error.'.join('.', $this->errorScopesStack).'.log');
+        if ($this->isErrorLogToFiles())
+            ini_set('error_log',  $this->pathLog.'/php_error.'.join('.', $this->errorScopesStack).'.log');
     }
 
     //------------------------------------------------------------------------------------------------------------------

@@ -100,7 +100,11 @@ class DiscordNotifierThread extends DiscordAbstractThread
         Models\EventsNotifications::model()->updateNotifyStatus(Config::kPLATFORM_Discord, $notificationId,
             $status, Time::Microtime()-$tsTaskStart, $resultNote);
 
-        $this->discord->getLogger()->notice("Sent event > $status $resultNote");
+        // A line per notification on stdout, like the other notifiers
+        echo sprintf("%s discord #%s %s user %s: %s%s\n", date('H:i:s'), $notificationId,
+            $notificationItem['notification_type'] ?? '', $notificationItem['user_id'] ?? '?', $status,
+            $resultNote !== '' ? " ($resultNote)" : '');
+
         return $notificationId;
     }
 
