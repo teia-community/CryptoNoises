@@ -72,7 +72,14 @@ abstract class QueueAbstract extends VssModel
         $params['priority']  = $priority ?? self::$defaultPriority;
         $params['sync_mode'] = $syncMode;
 
-        $this->dbConnection()->insert($tableName, $params, 'IGNORE');
+        // A raised priority also lifts a task already queued for the same thing (queues with a unique key: one
+        // task per profile, per media), which would otherwise keep its place behind a backlog
+        if ($params['priority'] < self::kPRIORITY_Default && $tableName == $this->tableName())
+            $this->dbConnection()->insertOrUpdate($tableName, $params, [
+                'priority' => \CryptoCore\Vss\VssDbExp::query('LEAST(`priority`, '.(int) $params['priority'].')'),
+            ]);
+        else
+            $this->dbConnection()->insert($tableName, $params, 'IGNORE');
     }
 
     /**
