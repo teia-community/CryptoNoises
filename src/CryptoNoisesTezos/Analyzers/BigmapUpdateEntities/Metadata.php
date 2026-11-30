@@ -11,7 +11,6 @@ class Metadata extends AbstractEntity
         $this->dbDataModel = Models\BigmapDataMetadata::model();
 
         $this->postActions[] = new PostActions\ContractMetadata();
-        $this->postActions[] = new PostActions\TezosProfiles();
     }
 
     public function primaryKey($key): array

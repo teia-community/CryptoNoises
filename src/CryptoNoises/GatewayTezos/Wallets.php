@@ -17,28 +17,41 @@ class Wallets
 
         // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-        $itemTzprofiles = Models\ProfilesTzprofiles::model()->getItem($profileAdid);
-
-        if ($itemTzprofiles && $itemTzprofiles['alias'])
-            return $itemTzprofiles['alias'];
-
-        // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
+        // The TzKT name first, then a Tezos Domain, then the name registered on Teia / hic et nunc (SUBJKT)
         $itemTzkt = Models\ProfilesTzkt::model()->getItem($profileAdid);
 
         if ($itemTzkt && $itemTzkt['alias'])
             return $itemTzkt['alias'];
-
-        // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
         $domain = TezosDomains::GetDomainByAddress($profileAddress);
 
         if ($domain)
             return $domain;
 
+        if (($subjkt = self::SubjktName($profileAddress)) !== null)
+            return $subjkt;
+
         // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
         return null;
+    }
+
+    /** The address's name in the SUBJKT registry, from its indexed bigmap; null when it has none */
+    private static function SubjktName(string $address): ?string
+    {
+        $exkeyId = Models\BigmapKeysAddress::model()->getIdByValue($address);
+
+        if ($exkeyId === null)
+            return null;
+
+        $value = \CryptoCore\Vss\Vss::dbTezos()->queryScalar("SELECT value FROM bigmap_data_basic
+            WHERE bigmap = :bigmap AND exkey = :exkey AND state = 'active'",
+            ['bigmap' => \CryptoCore\Setapp\Teia::Bigmap_SubjktRegistries, 'exkey' => -$exkeyId]);
+
+        $hex  = is_string($value) ? json_decode($value, true) : null;
+        $name = is_string($hex) && ctype_xdigit($hex) && strlen($hex) % 2 == 0 ? trim((string) hex2bin($hex)) : '';
+
+        return $name !== '' && mb_check_encoding($name, 'UTF-8') ? mb_substr($name, 0, 64) : null;
     }
 
     public static function GetWalletBalance(string $address): ?int

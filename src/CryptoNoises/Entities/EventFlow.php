@@ -146,6 +146,29 @@ class EventFlow
         return true;
     }
 
+    /** An address in a notification without a TzKT profile (its name) gets one, like previews */
+    private static function RequestProfile(string $address): bool
+    {
+        $key = "profile:$address";
+
+        if (isset(self::$previewRequested[$key]) || !\CryptoNoisesTezos\Core\TezosAddress::IsWalletAddressValid($address))
+            return false;
+
+        self::$previewRequested[$key] = true;
+
+        $adid = \CryptoNoisesTezos\Core\TezosAddress::GetOrCreateAdid($address);
+
+        if ($adid === null || \CryptoNoisesTezos\Models\ProfilesTzkt::model()->getSecondsSinceLastUpdate($adid) !== null)
+            return false;
+
+        \CryptoNoisesTezos\Models\Queues\QueueProfiles::model()->push([
+            'profile_type'  => \CryptoNoisesTezos\Models\Queues\QueueProfiles::kPROFILE_TYPE_tzkt,
+            'source_adid'   => $adid,
+        ], \CryptoNoisesTezos\Models\Queues\QueueAbstract::kSyncMode_New, \CryptoCore\Models\Queues\QueueAbstract::kPRIORITY_Fresh);
+
+        return true;
+    }
+
     /** Contract metadata (collection name, image) is fetched for older contracts here, on activity, like previews */
     private static function RequestContractMetadata(string $contractAddress): bool
     {
@@ -516,6 +539,10 @@ class EventFlow
         // A historic token gets its preview, and its contract its metadata, when something happens to them; the
         // notifications wait for them a little
         $requested = $this->token_address && self::RequestContractMetadata($this->token_address);
+
+        foreach ([$senderAddress, $targetAddress] as $address)
+            if (is_string($address) && self::RequestProfile($address))
+                $requested = true;
 
         if ($tokenEntity && $tokenEntity->isNftToken() && $tokenEntity->thumbnailUrl === null
             && self::RequestPreview($this->token_address, (string) $this->token_id))

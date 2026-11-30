@@ -43,6 +43,11 @@ class Profiles_Tzkt extends AbstractHunter
 
     public function finalize(): void
     {
+        // Profiles for the addresses of blocks near the chain head; an older address gets one when it appears in a
+        // notification (EventFlow::save): fetching one for every address in history takes days
+        if (\CryptoCore\Models\Queues\QueueAbstract::$defaultPriority >= \CryptoCore\Models\Queues\QueueAbstract::kPRIORITY_Default)
+            return;
+
         $addressList = array_unique($this->addressList);
 
         foreach ($addressList as $address)
