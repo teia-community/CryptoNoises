@@ -33,7 +33,8 @@ use Exception;
 class BakerAlerts extends AbstractCommand
 {
     const kPASS_INTERVAL_SEC        = 600;
-    const kFINALITY_LEVELS          = 3;
+    const kMISSED_INTERVAL_SEC      = 15;           // missed rights are monitoring: polled this often without the WebSocket
+    const kFINALITY_LEVELS          = 2;            // Tenderbake: a block is final two blocks later
     const kWINDOW_SEC               = 3600;         // missed rights are counted over the last hour
 
     // DAL: alert once the cycle has this many attestable slots - at a cycle's start a single miss is "insufficient"
@@ -65,12 +66,28 @@ class BakerAlerts extends AbstractCommand
             return;
         }
 
+        $fullPassAt = 0;
+        $seenHead   = 0;
+        $stream     = \CryptoNoisesTezos\Config::cfg()->tzktWebsocket
+            ? new \CryptoNoisesTezos\Vendors\TzktHeadStream(fn (string $msg) => $this->logMsg($msg, "\n", true))
+            : null;
+
         while (!Shutdown::Requested())
         {
+            // Missed rights every few blocks; DAL participation and governance, which move slowly, every ten minutes
+            $full = time() - $fullPassAt >= self::kPASS_INTERVAL_SEC;
+
             try
             {
-                $sent = $this->passOnce();
-                $this->logMsg(gmdate('H:i:s')." baker alerts: $sent sent", "\n", true);
+                $sent = $this->passOnce(null, null, null, !$full);
+
+                if ($full)
+                {
+                    $fullPassAt = time();
+                    $this->logMsg(gmdate('H:i:s')." baker alerts: $sent sent", "\n", true);
+                }
+                else if ($sent > 0)
+                    $this->logMsg(gmdate('H:i:s')." baker alerts: $sent missed-rights alert(s) sent", "\n", true);
             }
             catch (Exception $e)
             {
@@ -80,7 +97,13 @@ class BakerAlerts extends AbstractCommand
             if (Time::Microtime() - $tsStart > Config::runTimeLimit() || Shutdown::Requested())
                 break;
 
-            sleep(self::kPASS_INTERVAL_SEC);
+            // The next check comes with the next block, pushed over TzKT's WebSocket; without it, a poll
+            $head = $stream?->waitForHeadAbove($seenHead, self::kPASS_INTERVAL_SEC);
+
+            if ($head === null)
+                sleep(self::kMISSED_INTERVAL_SEC);
+            else
+                $seenHead = $head;
         }
     }
 
@@ -91,9 +114,10 @@ class BakerAlerts extends AbstractCommand
 
     /**
      * @param array|null $period, $proposals, $voters  for tests: the governance state to use instead of TzKT's
+     * @param bool $missedOnly  only the missed rights (the frequent pass)
      * @return int alerts sent
      */
-    public function passOnce(?array $period = null, ?array $proposals = null, ?array $voters = null): int
+    public function passOnce(?array $period = null, ?array $proposals = null, ?array $voters = null, bool $missedOnly = false): int
     {
         // These alerts are about now: from a TzKT that stalls, missed rights would read as none and governance as
         // unchanged, so a pass waits until TzKT is back at the head
@@ -106,15 +130,15 @@ class BakerAlerts extends AbstractCommand
         $this->uniqueId    = Time::Time();
         $this->uniqueSubId = 0;
 
-        $watched = Models\Wallets::model()->getActiveAddresses();
-        $bakers  = $watched ? Tzkt::GetBakersAmong($watched) : [];
+        $bakers = $this->watchedBakers();
 
-        if ($bakers === null)
-            throw new Exception("TzKT did not answer: which watched wallets are bakers");
+        $sent = $this->missedRights($bakers, (int) $state['level']);
 
-        $sent  = $this->missedRights($bakers, (int) $state['level']);
-        $sent += $this->dalParticipation($bakers, (int) $state['cycle']);
-        $sent += $this->governance($bakers, $period, $proposals, $voters);
+        if (!$missedOnly)
+        {
+            $sent += $this->dalParticipation($bakers, (int) $state['cycle']);
+            $sent += $this->governance($bakers, $period, $proposals, $voters);
+        }
 
         $this->parser->save();
 
@@ -122,6 +146,27 @@ class BakerAlerts extends AbstractCommand
     }
 
     //------------------------------------------------------------------------------------------------------------------
+
+    private ?array $bakers = null;
+    private int $bakersAt = 0;
+
+    /** Watched wallets that are bakers; asked again every ten minutes, not on every frequent pass */
+    private function watchedBakers(): array
+    {
+        if ($this->bakers === null || time() - $this->bakersAt >= self::kPASS_INTERVAL_SEC)
+        {
+            $watched = Models\Wallets::model()->getActiveAddresses();
+            $bakers  = $watched ? Tzkt::GetBakersAmong($watched) : [];
+
+            if ($bakers === null)
+                throw new Exception("TzKT did not answer: which watched wallets are bakers");
+
+            $this->bakers   = $bakers;
+            $this->bakersAt = time();
+        }
+
+        return $this->bakers;
+    }
 
     /**
      * Misses within the last hour, per baker, against each watcher's own threshold
@@ -181,18 +226,28 @@ class BakerAlerts extends AbstractCommand
                 if ($blocks == 0 && ($threshold == OptionsNotifier::kMissedAttestationsOff || count($attestations) < $threshold))
                     continue;
 
-                $levels = array_column($new, 'level');
+                // "Every miss" is monitoring: a message per missed level, as it happens. A higher threshold is about
+                // a baker going down, which one message says.
+                $groups = $threshold == 1
+                    ? array_values(array_reduce($new, function (array $byLevel, array $r) { $byLevel[$r['level']][] = $r; return $byLevel; }, []))
+                    : [$new];
 
-                $this->push(Enum\EventFlowType::BakerMissedRights, null, $baker, $userId, [
-                    'missed_attestations'   => count($attestations),
-                    'missed_slots'          => array_sum(array_column($attestations, 'slots')),
-                    'missed_blocks'         => $blocks,
-                    'level_first'           => min($levels),
-                    'level_last'            => max($levels),
-                ]);
+                foreach ($groups as $group)
+                {
+                    $levels  = array_column($group, 'level');
+                    $missedA = array_values(array_filter($group, fn ($r) => $r['type'] != 'baking'));
 
-                Models\Config::model()->setValue($lastKey, (string) max($levels));
-                $sent++;
+                    $this->push(Enum\EventFlowType::BakerMissedRights, null, $baker, $userId, [
+                        'missed_attestations'   => count($missedA),
+                        'missed_slots'          => array_sum(array_column($missedA, 'slots')),
+                        'missed_blocks'         => count($group) - count($missedA),
+                        'level_first'           => min($levels),
+                        'level_last'            => max($levels),
+                    ]);
+                    $sent++;
+                }
+
+                Models\Config::model()->setValue($lastKey, (string) max(array_column($new, 'level')));
             }
         }
 
