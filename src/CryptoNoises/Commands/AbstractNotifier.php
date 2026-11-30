@@ -168,6 +168,10 @@ abstract class AbstractNotifier extends AbstractCommand
 
             $queue->updateNotifyStatus($this->platform(), $notificationId,
                 $status, Time::Microtime()-$tsTaskStart, $resultNote);
+
+            $this->logMsg(sprintf("%s %s #%s %s user %s: %s%s", date('H:i:s'), $this->platform(), $notificationId,
+                $notificationItem['notification_type'] ?? '', $notificationItem['user_id'] ?? '?', $status,
+                $resultNote !== '' ? " ($resultNote)" : ''), "\n", true);
         }
 
         $this->logMsg("Done");

@@ -12,8 +12,20 @@ class Vss
     {
         // Fat-Free itself sets the HTTP status and writes the error with trace to error_log before calling ONERROR.
         // This handler only suppresses F3's default error page, so no error details are sent to the client.
+        //
+        // With errors on stderr there are no files for /lifecycle/check/error-logs to alert on, so the alert goes
+        // out from here (OpsAlerts drops repeats).
         Vss::f3()->set('ONERROR', function (Base $f3)
         {
+            $error = (array) $f3->get('ERROR');
+
+            if (($error['code'] ?? 500) < 500 || \VssCfg::cfg()->isErrorLogToFiles() || !class_exists(\CryptoNoises\Core\OpsAlerts::class))
+                return;
+
+            $where = strtok((string) ($error['trace'] ?? ''), "\n");
+
+            \CryptoNoises\Core\OpsAlerts::Send('🛑 ERROR', 'PHP error ['.\VssCfg::cfg()->errorScope().']: '
+                .($error['text'] ?? '?').($where ? ' '.trim($where) : ''));
         });
 
         self::KeepDeprecationsNonFatal();
