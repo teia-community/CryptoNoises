@@ -17,21 +17,19 @@ class Wallets
 
         // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-        // The TzKT name first, then the name registered on Teia / hic et nunc (SUBJKT), then a Tezos Domain
+        // The TzKT name first, then a Tezos Domain, then the name registered on Teia / hic et nunc (SUBJKT)
         $itemTzkt = Models\ProfilesTzkt::model()->getItem($profileAdid);
 
         if ($itemTzkt && $itemTzkt['alias'])
             return $itemTzkt['alias'];
 
-        if (($subjkt = self::SubjktName($profileAddress)) !== null)
-            return $subjkt;
-
-        // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
         $domain = TezosDomains::GetDomainByAddress($profileAddress);
 
         if ($domain)
             return $domain;
+
+        if (($subjkt = self::SubjktName($profileAddress)) !== null)
+            return $subjkt;
 
         // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 

@@ -656,8 +656,8 @@ Most commands accept `verbose=1` to print progress when run by hand.
 ## How the Tezos indexer works
 
 The indexer does not talk to a Tezos node: all chain data comes from the public [TzKT API](https://api.tzkt.io)
-(`src/CryptoNoisesTezos/Vendors/Tzkt.php`), metadata and media from IPFS gateways, names from TzKT and the
-Teia / hic et nunc SUBJKT registry. It works block by block (`level` = block number) in three stages:
+(`src/CryptoNoisesTezos/Vendors/Tzkt.php`), metadata and media from IPFS gateways, names from TzKT, Tezos
+Domains and the Teia / hic et nunc SUBJKT registry. It works block by block (`level` = block number) in three stages:
 
 ```mermaid
 flowchart LR
