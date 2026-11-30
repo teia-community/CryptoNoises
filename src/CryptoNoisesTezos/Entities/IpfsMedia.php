@@ -230,7 +230,8 @@ class IpfsMedia
 
                 if ($this->mediaType == self::kTYPE_Image || $this->mediaType == self::kTYPE_Animation)
                 {
-                    list($this->width, $this->height) = getimagesize($originFile);
+                    // Warns on recoverable damage ("Corrupt JPEG data"), which Fat-Free makes fatal
+                    list($this->width, $this->height) = @getimagesize($originFile) ?: [0, 0];
 
                     if ($this->width > 8192 || $this->height > 8192)
                         $this->mediaType = self::kTYPE_NotSupported;

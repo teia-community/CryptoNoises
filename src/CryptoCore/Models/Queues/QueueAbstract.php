@@ -248,7 +248,7 @@ abstract class QueueAbstract extends VssModel
     {
         $data = $extraDataUpdate;
         $data['state']       = $newState;
-        $data['last_notice'] = $notice;
+        $data['last_notice'] = $notice !== null ? mb_substr($notice, 0, 1024) : null;     // the column's size
 
         if ($jobExecTime > 0)
             $data['exec_time'] = $jobExecTime;

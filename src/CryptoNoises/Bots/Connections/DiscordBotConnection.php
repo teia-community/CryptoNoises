@@ -517,8 +517,8 @@ class DiscordBotConnection
 
         if ($this->interaction->message->ephemeral && $messageIsEphemeral)
         {
+            // updateMessage() is the response: acknowledging again is rejected ("already been responded to")
             $this->interaction->updateMessage($message);
-            $this->interaction->acknowledge();
 
             $this->didReplyOnInteraction = true;
             $this->didUpdateInteractionMessage = true;
@@ -549,7 +549,6 @@ class DiscordBotConnection
         else
         {
             $this->interaction->respondWithMessage($message, $ephemeral);
-            $this->interaction->acknowledge();
         }
 
         $this->didReplyOnInteraction = true;
