@@ -139,6 +139,10 @@ class Tokens
             if (empty($crynzToken->collectionName))
                 $crynzToken->collectionName = $tokenContract->getPublicName();
 
+            // Tokens minted without a name read as their collection and number, e.g. "OBJKTs #880364"
+            if (trim((string) $crynzToken->name) === '')
+                $crynzToken->name = trim($crynzToken->collectionName.' #'.$tokenId);
+
             if (empty($crynzToken->creatorAddress))
                 $crynzToken->creatorAddress = self::GetAddressValueIfValid($tokenContract->getPublicAuthorAddress());
 

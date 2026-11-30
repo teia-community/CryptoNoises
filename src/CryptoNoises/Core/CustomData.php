@@ -39,4 +39,6 @@ class CustomData
     const kACTIVATION_CYCLE         = 'activation_cycle';
     const kACTIVATION_TIME          = 'activation_time';            // ISO, estimated start of the activation cycle
     const kCONTRACT                 = 'contract';                   // originated contract
+    const kCOMMENT                  = 'comment';                    // a Teia comment's text, when posted as text
+    const kCOMMENT_URI              = 'comment_uri';                // or its ipfs:// document (fetched when notifying)
 }

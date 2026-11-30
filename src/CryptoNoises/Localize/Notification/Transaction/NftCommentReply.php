@@ -24,6 +24,8 @@ class NftCommentReply extends AbstractTransaction
             $this->description = [
                 '💬 Reply to your comment on "'.$this->presetNftName().'"',
                 self::EMPTY_LINE,
+                '<i>“{###COMMENT###}”</i>',
+                self::EMPTY_LINE,
                 '- From: '.$this->presetSenderProfile(),
                 '- Creator: '.$this->presetTokenCreatorProfile(),
                 self::EMPTY_LINE,
@@ -36,6 +38,7 @@ class NftCommentReply extends AbstractTransaction
             $this->url   = '{###TOKEN_STORE_URL###}';
 
             $this->description = [
+                '> {###COMMENT###}',
                 '- From: '.$this->presetSenderProfile(),
                 '- Creator: '.$this->presetTokenCreatorProfile(),
             ];
