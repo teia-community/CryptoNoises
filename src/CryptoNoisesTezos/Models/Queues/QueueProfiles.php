@@ -5,7 +5,6 @@ namespace CryptoNoisesTezos\Models\Queues;
 class QueueProfiles extends QueueAbstract
 {
     const kPROFILE_TYPE_tzkt                    = 'tzkt';
-    const kPROFILE_TYPE_tzprofiles              = 'tzprofiles';
 
     public string $selectMode                   = self::kSELECT_MODE_Anyone;
     public int $maxTryCount                     = 8;

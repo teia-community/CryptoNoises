@@ -488,33 +488,6 @@ CREATE TABLE IF NOT EXISTS `profiles_tzkt` (
   KEY `profile_address` (`profile_address`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `profiles_tzprofiles` (
-  `profile_adid` int unsigned NOT NULL,
-  `profile_address` varchar(36) NOT NULL DEFAULT '',
-  `alias` varchar(255) DEFAULT NULL,
-  `description` text DEFAULT NULL,
-  `discord_name` varchar(255) DEFAULT NULL,
-  `twitter` varchar(255) DEFAULT NULL,
-  `github` varchar(255) DEFAULT NULL,
-  `website` varchar(4096) DEFAULT NULL,
-  `logo_url` varchar(4096) DEFAULT NULL,
-  `ethereum_address` varchar(255) DEFAULT NULL,
-  `dns` varchar(255) DEFAULT NULL,
-  `ts_created` timestamp NULL DEFAULT current_timestamp(),
-  `ts_updated` timestamp NULL DEFAULT NULL ON UPDATE current_timestamp(),
-  PRIMARY KEY (`profile_adid`),
-  KEY `profile_address` (`profile_address`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS `profiles_tzprofiles_contracts` (
-  `contract_adid` int unsigned NOT NULL,
-  `contract_address` varchar(36) NOT NULL DEFAULT '',
-  `profile_adid` int unsigned NOT NULL,
-  `profile_address` varchar(36) NOT NULL DEFAULT '',
-  `ts_created` timestamp NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`contract_adid`,`profile_adid`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 CREATE TABLE IF NOT EXISTS `queue_contracts` (
   `queue_task_id` int unsigned NOT NULL AUTO_INCREMENT,
   `prev_queue_task_id` int unsigned DEFAULT NULL,

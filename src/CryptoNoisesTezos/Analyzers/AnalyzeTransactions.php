@@ -16,7 +16,6 @@ class AnalyzeTransactions
         /** @var TransactionHunters\AbstractHunter[] $hunters */
         $hunters = [
             'Profiles_Tzkt'         => new TransactionHunters\Profiles_Tzkt(),                                                                     // It should be before other hunters which may break the hunters-queue
-            'Profiles_Tzprofiles'   => new TransactionHunters\Profiles_Tzprofiles(),
 
             'Tokens_FxHash_v2'      => new TransactionHunters\Tokens_FxHash_TokenInstance_v2(),
             'Tokens_FxHash_v1'      => new TransactionHunters\Tokens_FxHash_TokenInstance_v1(),

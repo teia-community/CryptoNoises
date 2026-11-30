@@ -129,11 +129,4 @@ CREATE TABLE IF NOT EXISTS `log_errors` (
   KEY `ts_event` (`ts_event`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `tzprofiles_cache` (
-  `profile_address` varbinary(256) NOT NULL DEFAULT '',
-  `content` mediumtext NOT NULL,
-  `ts_created` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`profile_address`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 SET FOREIGN_KEY_CHECKS = 1;

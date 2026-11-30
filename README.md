@@ -237,7 +237,7 @@ Two kinds of dump, and the difference is the point:
 | `full` | the above plus the bots schema: users, their wallets, their Telegram chat ids and Discord user ids, and the monthly message-log tables | **yes** |
 
 The bots schema is the only one with personal data in it. The `telegram` and `discord_name` columns in
-`profiles_tzkt` / `profiles_tzprofiles` are self-published on-chain handles, already public by their owner's
+`profiles_tzkt` are self-published on-chain handles, already public by their owner's
 choice, so a `seed` dump can be moved around without ceremony. `db-dump` **refuses to upload a `full` dump to
 S3 without `BACKUP_PASSPHRASE`.**
 
@@ -656,8 +656,8 @@ Most commands accept `verbose=1` to print progress when run by hand.
 ## How the Tezos indexer works
 
 The indexer does not talk to a Tezos node: all chain data comes from the public [TzKT API](https://api.tzkt.io)
-(`src/CryptoNoisesTezos/Vendors/Tzkt.php`), metadata and media from IPFS gateways, profiles from TzKT and
-[Tezos Profiles](https://tzprofiles.com). It works block by block (`level` = block number) in three stages:
+(`src/CryptoNoisesTezos/Vendors/Tzkt.php`), metadata and media from IPFS gateways, names from the
+Teia / hic et nunc SUBJKT registry and TzKT. It works block by block (`level` = block number) in three stages:
 
 ```mermaid
 flowchart LR
