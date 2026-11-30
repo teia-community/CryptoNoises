@@ -146,6 +146,29 @@ class EventFlow
         return true;
     }
 
+    /** Contract metadata (collection name, image) is fetched for older contracts here, on activity, like previews */
+    private static function RequestContractMetadata(string $contractAddress): bool
+    {
+        $key = "contract:$contractAddress";
+
+        if (isset(self::$previewRequested[$key]))
+            return false;
+
+        $item = \CryptoNoisesTezos\Models\Contracts::model()->getItem($contractAddress);
+
+        if ($item === null || $item['metadata_state'] != 'idle' || empty($item['metadata_uri']))
+            return false;
+
+        \CryptoNoisesTezos\Models\Queues\QueueContracts::model()->push([
+            'bigmap'        => $item['bigmap'],
+            'contract_adid' => $item['contract_adid'],
+            'metadata_uri'  => $item['metadata_uri'],
+        ], null, \CryptoCore\Models\Queues\QueueAbstract::kPRIORITY_Fresh);
+
+        self::$previewRequested[$key] = true;
+        return true;
+    }
+
     /** Catching up on history: older events are neither notified nor recorded */
     public function isTooOldToNotify(): bool
     {
@@ -490,9 +513,15 @@ class EventFlow
 
         //--------------------------------------------------------------------------------------------------------------
 
-        // A historic token gets its preview when something happens to it; its notifications wait for it a little
+        // A historic token gets its preview, and its contract its metadata, when something happens to them; the
+        // notifications wait for them a little
+        $requested = $this->token_address && self::RequestContractMetadata($this->token_address);
+
         if ($tokenEntity && $tokenEntity->isNftToken() && $tokenEntity->thumbnailUrl === null
             && self::RequestPreview($this->token_address, (string) $this->token_id))
+            $requested = true;
+
+        if ($requested)
             Models\EventsNotifications::$delaySec = self::kPREVIEW_WAIT_SEC;
 
         $senderAdid  = Address::GetOrCreateAdid($senderAddress);

@@ -57,7 +57,13 @@ class ContractMetadata implements PostActionInterface
         $queueItem['bigmap']        = $bigmap;
         $queueItem['contract_adid'] = $contractAdid;
         $queueItem['metadata_uri']  = $metadataUri;
-        Models\Queues\QueueContracts::model()->push($queueItem);
+
+        // Fetched for contracts found near the chain head; an older one when there is activity on its tokens
+        // (EventFlow::save): many historic metadata URIs are on no gateway any more, each costing a timeout
+        $fresh = \CryptoCore\Models\Queues\QueueAbstract::$defaultPriority < \CryptoCore\Models\Queues\QueueAbstract::kPRIORITY_Default;
+
+        if ($fresh || ($queueItem['state'] ?? null) == Models\Queues\QueueAbstract::kState_Error)
+            Models\Queues\QueueContracts::model()->push($queueItem);
     }
 
     public function remove(int $bigmap, int $level, $key): void
