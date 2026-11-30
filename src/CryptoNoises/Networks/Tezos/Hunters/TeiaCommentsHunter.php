@@ -3,6 +3,7 @@
 namespace CryptoNoises\Networks\Tezos\Hunters;
 
 use CryptoCore\Setapp;
+use CryptoNoises\Core\CustomData;
 use CryptoNoises\Core\Log;
 use CryptoNoises\Entities\EventFlow;
 use CryptoNoises\Enum;
@@ -74,6 +75,7 @@ class TeiaCommentsHunter extends AbstractHunter
             if (!is_array($recValue))
                 throw new Exception('post_comment without parameters');
 
+            $content        = self::Content($recValue['content'] ?? null);
             $tokenAddress   = $recValue['fa2_address'] ?? null;
             $tokenId        = $recValue['token_id'] ?? null;
             $parentId       = $recValue['parent_id'] ?? null;
@@ -92,7 +94,7 @@ class TeiaCommentsHunter extends AbstractHunter
 
             if ($creator !== null && $creator !== $commenter)
             {
-                $this->pushCommentEvent($recInit, Enum\EventFlowType::TokenComment,
+                $this->pushCommentEvent($recInit, Enum\EventFlowType::TokenComment, $content,
                     $commenter, $creator, $tokenAddress, (string) $tokenId);
                 $pushed = true;
             }
@@ -106,7 +108,7 @@ class TeiaCommentsHunter extends AbstractHunter
 
                 if ($parentAuthor !== null && $parentAuthor !== $commenter && $parentAuthor !== $creator)
                 {
-                    $this->pushCommentEvent($recInit, Enum\EventFlowType::TokenCommentReply,
+                    $this->pushCommentEvent($recInit, Enum\EventFlowType::TokenCommentReply, $content,
                         $commenter, $parentAuthor, $tokenAddress, (string) $tokenId);
                     $pushed = true;
                 }
@@ -126,7 +128,23 @@ class TeiaCommentsHunter extends AbstractHunter
         }
     }
 
-    private function pushCommentEvent(array $recInit, string $eventType, string $commenter, string $recipient,
+    /**
+     * `content` is bytes: Teia writes an ipfs:// URI to a {"type":"teia-token-comment","content":...} document, which
+     * is fetched when the notification is sent; anything else is the text itself.
+     */
+    private static function Content($hex): array
+    {
+        $raw = is_string($hex) && ctype_xdigit($hex) && strlen($hex) % 2 == 0 ? trim((string) hex2bin($hex)) : '';
+
+        if ($raw === '' || !mb_check_encoding($raw, 'UTF-8'))
+            return [];
+
+        return preg_match('#^ipfs://[A-Za-z0-9]+$#', $raw)
+            ? [CustomData::kCOMMENT_URI => $raw]
+            : [CustomData::kCOMMENT => mb_substr($raw, 0, 1000)];
+    }
+
+    private function pushCommentEvent(array $recInit, string $eventType, array $content, string $commenter, string $recipient,
                                       string $tokenAddress, string $tokenId): void
     {
         $event = new EventFlow();
@@ -145,6 +163,9 @@ class TeiaCommentsHunter extends AbstractHunter
         $event->marketplace_address     = $recInit['target'];
         $event->token_address           = $tokenAddress;
         $event->token_id                = $tokenId;
+
+        if ($content)
+            $event->custom_data         = $content;
 
         $this->parser->pushEvent($event);
     }

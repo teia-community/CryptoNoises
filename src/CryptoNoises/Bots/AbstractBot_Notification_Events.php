@@ -1228,6 +1228,16 @@ trait AbstractBot_Notification_Events
 
         // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
+        // Teia comments: the text, and teia.art's comments tab for its own tokens (other marketplaces don't show them)
+        if ($notificationType == Enum\NotificationType::TokenComment || $notificationType == Enum\NotificationType::TokenCommentReply)
+        {
+            $text = self::CommentText($customData ?? []);
+            $notification->bind('{###COMMENT###}', $text !== null ? Notification::SafeText(mb_strimwidth($text, 0, 300, '…')) : Notification::HIDE_ME);
+
+            if ($eventItem['token_address'] == \CryptoCore\Setapp\Teia::TokensKTID && $eventItem['token_id'] !== null)
+                $notification->bind('{###TOKEN_STORE_URL###}', 'https://teia.art/objkt/'.rawurlencode((string) $eventItem['token_id']).'/comments');
+        }
+
         // Grouped events carry several hashes and no counter
         $hashes  = $eventItem['transaction_hash'] ?? null;
         $counter = isset($eventItem['transaction_counter']) ? (int) $eventItem['transaction_counter'] : null;
@@ -1540,6 +1550,35 @@ trait AbstractBot_Notification_Events
     }
 
     /** "Nov 27, 2026, 23:46 UTC (in 2 days, cycle 1427)" */
+    /**
+     * A Teia comment's text: stored with the event, or fetched from its IPFS document (Teia's messages node first),
+     * with short timeouts: without it the notification just goes out without the text.
+     */
+    private static function CommentText(array $customData): ?string
+    {
+        if (isset($customData[CustomData::kCOMMENT]))
+            return trim((string) $customData[CustomData::kCOMMENT]) ?: null;
+
+        $uri = $customData[CustomData::kCOMMENT_URI] ?? null;
+
+        if ($uri === null)
+            return null;
+
+        $cid  = preg_replace('#^ipfs://#', '', $uri);
+        $urls = array_slice(array_unique(array_merge([\CryptoCore\Setapp\TeiaEvents::IpfsGateway.$cid], \CryptoNoisesTezos\Vendors\Ipfs::FetchUrls($uri))), 0, 2);
+
+        foreach ($urls as $url)
+        {
+            $response = \CryptoNoisesTezos\Core\Http\SafeCurl::Fetch($url, 5, 64 * 1024);
+            $document = $response->isOk() ? json_decode((string) $response->body, true) : null;
+
+            if (is_array($document) && ($document['type'] ?? '') == 'teia-token-comment' && is_string($document['content'] ?? null))
+                return trim($document['content']) ?: null;
+        }
+
+        return null;
+    }
+
     private static function FriendlyFutureTime(string $isoTime, $cycle, string $prefix = '', array $more = []): string
     {
         $seconds = strtotime($isoTime) - Time::Time();
