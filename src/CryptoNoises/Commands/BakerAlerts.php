@@ -33,8 +33,8 @@ use Exception;
 class BakerAlerts extends AbstractCommand
 {
     const kPASS_INTERVAL_SEC        = 600;
-    const kMISSED_INTERVAL_SEC      = 15;           // missed rights are monitoring: checked every couple of blocks
-    const kFINALITY_LEVELS          = 3;
+    const kMISSED_INTERVAL_SEC      = 15;           // missed rights are monitoring: polled this often without the WebSocket
+    const kFINALITY_LEVELS          = 2;            // Tenderbake: a block is final two blocks later
     const kWINDOW_SEC               = 3600;         // missed rights are counted over the last hour
 
     // DAL: alert once the cycle has this many attestable slots - at a cycle's start a single miss is "insufficient"
@@ -67,6 +67,10 @@ class BakerAlerts extends AbstractCommand
         }
 
         $fullPassAt = 0;
+        $seenHead   = 0;
+        $stream     = \CryptoNoisesTezos\Config::cfg()->tzktWebsocket
+            ? new \CryptoNoisesTezos\Vendors\TzktHeadStream(fn (string $msg) => $this->logMsg($msg, "\n", true))
+            : null;
 
         while (!Shutdown::Requested())
         {
@@ -93,7 +97,13 @@ class BakerAlerts extends AbstractCommand
             if (Time::Microtime() - $tsStart > Config::runTimeLimit() || Shutdown::Requested())
                 break;
 
-            sleep(self::kMISSED_INTERVAL_SEC);
+            // The next check comes with the next block, pushed over TzKT's WebSocket; without it, a poll
+            $head = $stream?->waitForHeadAbove($seenHead, self::kPASS_INTERVAL_SEC);
+
+            if ($head === null)
+                sleep(self::kMISSED_INTERVAL_SEC);
+            else
+                $seenHead = $head;
         }
     }
 
