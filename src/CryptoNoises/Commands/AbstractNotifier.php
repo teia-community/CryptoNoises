@@ -127,7 +127,8 @@ abstract class AbstractNotifier extends AbstractCommand
                 continue;
             }
 
-            if (!empty($notificationItem['notify_after']) && $queue instanceof Models\EventsNotifications)
+            if (!empty($notificationItem['notify_after']) && $queue instanceof Models\EventsNotifications
+                && Models\EventsNotifications::IsDigestUser((int) $notificationItem['user_id']))
             {
                 $this->processDigest($queue, (int) $notificationItem['user_id']);
                 continue;
