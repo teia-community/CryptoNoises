@@ -374,7 +374,7 @@ trait Token_Metadata
 
     private function extractTezosAddress(array &$json, string $key): ?string
     {
-        if (!isset($json[$key]))
+        if (!isset($json[$key]) || !is_string($json[$key]))
             return null;
 
         $value = (string) $json[$key];
