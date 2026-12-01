@@ -67,14 +67,9 @@ class UserWallet extends Wallet
 
     public function setWalletName(?string $name): bool
     {
-        if (empty($name))
+        // Not empty(): "0" is a name
+        if ($name === null || $name === '' || mb_strlen($name) > 128)
             return false;
-
-        if (mb_strlen($name) > 128)
-        {
-            Log::Warning(get_class($this), __FUNCTION__, "Too long wallet name (len=".mb_strlen($name).")", $name);
-            return false;
-        }
 
         $this->refConfig['wallet_name'] = $name;
 

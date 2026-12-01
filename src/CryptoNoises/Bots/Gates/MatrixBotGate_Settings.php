@@ -59,6 +59,9 @@ trait MatrixBotGate_Settings
         $types   = $options->getNotificationTypes();
         $matched = $key === 'all' ? array_keys($types) : array_filter(array_keys($types), fn ($cfgKey) => self::TypeKey($cfgKey) === $key);
 
+        if ($key === '')
+            return Notification\Custom::I('Which notification? Add its name, like <code>!'.($state ? 'on' : 'off').' token-sold</code>, or <code>all</code>. Send <code>!settings</code> for the names.');
+
         if (!$matched)
             return Notification\Custom::I("Unknown type <code>".Notification::SafeText($key)."</code>. Send <code>!settings</code> for the list.");
 

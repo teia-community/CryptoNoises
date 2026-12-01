@@ -4,6 +4,7 @@ namespace CryptoNoises\Bots\Gates;
 
 use CryptoNoises\Bots\Autocompletes;
 use CryptoNoises\Bots\Core\SlashCommand;
+use CryptoNoises\Bots\Core\UserRequest;
 use CryptoNoises\Localize\Phrase;
 use Discord\Builders\MessageBuilder;
 use Discord\Discord;
@@ -28,7 +29,16 @@ trait DiscordBotGate_Autocompletes
             return false;
         }
 
-        return $botGate->routeByAutocomplete($discord, $interaction, $slashCommand);
+        $result = false;
+
+        if (!UserRequest::Run(DiscordBotGate::class, function () use (&$result, $botGate, $discord, $interaction, $slashCommand)
+            { $result = $botGate->routeByAutocomplete($discord, $interaction, $slashCommand); },
+            ['command' => $slashCommand->command]))
+        {
+            $interaction->autoCompleteResult([]);
+        }
+
+        return $result;
     }
 
     public function routeByAutocomplete(Discord $discord, Interaction $interaction, SlashCommand $slashCommand): bool
