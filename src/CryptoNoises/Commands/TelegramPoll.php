@@ -8,6 +8,7 @@ use CryptoNoises\Models;
 use CryptoCore\Process\Shutdown;
 use CryptoCore\Time;
 use CryptoCore\Vss\Vss;
+use Amp\Http\Client\HttpException;
 use TuriBot\Client;
 use const TELEGRAM_BOT_API;
 
@@ -54,9 +55,16 @@ class TelegramPoll extends AbstractCommand
 
         $client = new Client(TELEGRAM_BOT_API, false);
 
-        $info = $client->getWebhookInfo();
+        while (empty(($info = $this->request(fn() => $client->getWebhookInfo()))->ok))
+        {
+            $this->logErr('getWebhookInfo failed: ' . ($info->description ?? 'no answer'));
+            sleep(self::kERROR_PAUSE_SEC);
 
-        if (!empty($info->ok) && !empty($info->result->url))
+            if (Time::Microtime() - $tsStart > Config::runTimeLimit() || Shutdown::Requested())
+                return;
+        }
+
+        if (!empty($info->result->url))
         {
             $this->logErr('This bot has a webhook set, so Telegram delivers its updates there and refuses getUpdates. '
                 . 'Not polling. Delete the webhook only if no deployment relies on it.');
@@ -76,7 +84,7 @@ class TelegramPoll extends AbstractCommand
         {
             Vss::dbCloseAll();
 
-            $response = $client->getUpdates($offset, self::kBATCH_LIMIT, self::kPOLL_TIMEOUT_SEC);
+            $response = $this->request(fn() => $client->getUpdates($offset, self::kBATCH_LIMIT, self::kPOLL_TIMEOUT_SEC));
 
             if (empty($response->ok))
             {
@@ -100,6 +108,22 @@ class TelegramPoll extends AbstractCommand
         }
 
         $this->logMsg("Done, $handled update(s) handled", "\n", true);
+    }
+
+    /**
+     * TuriBot turns only stream errors into a failed answer; a timeout or a refused connection reaches us as an
+     * exception, which would end the process and page the operators over a network blip.
+     */
+    private function request(callable $call): \stdClass
+    {
+        try
+        {
+            return $call();
+        }
+        catch (HttpException $e)
+        {
+            return (object) ['ok' => false, 'description' => $e->getMessage()];
+        }
     }
 
     /**
