@@ -401,6 +401,7 @@ CREATE TABLE IF NOT EXISTS `options_notifier` (
   `finalize_reminder_sec` int DEFAULT NULL,
   `missed_attestations_alert` smallint unsigned DEFAULT NULL,
   `digest_minutes` smallint unsigned DEFAULT NULL,
+  `preview_images` enum('yes','no') DEFAULT NULL,
   `ts_created` timestamp NOT NULL DEFAULT current_timestamp(),
   `ts_updated` timestamp NULL DEFAULT NULL ON UPDATE current_timestamp(),
   PRIMARY KEY (`user_id`,`wallet_adid`),

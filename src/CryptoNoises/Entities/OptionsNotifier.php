@@ -326,6 +326,20 @@ class OptionsNotifier
         Models\OptionsNotifier::model()->save($this->userId, $this->walletAdid, [self::kDigestColumn => $minutes]);
     }
 
+    const kPreviewImagesColumn                  = 'preview_images';
+
+    /** Token previews and event screenshots in notifications; on unless switched off */
+    public function isPreviewImages(): bool
+    {
+        return ($this->data[self::kPreviewImagesColumn] ?? null) !== 'no';
+    }
+
+    public function setPreviewImages(bool $on): void
+    {
+        $this->data[self::kPreviewImagesColumn] = $on ? 'yes' : 'no';
+        Models\OptionsNotifier::model()->save($this->userId, $this->walletAdid, [self::kPreviewImagesColumn => $on ? 'yes' : 'no']);
+    }
+
     const kMissedAttestationsColumn             = 'missed_attestations_alert';
     const kMissedAttestationsOff                = 0;
     const kMissedAttestationsDefault            = 10;

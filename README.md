@@ -476,6 +476,12 @@ window (`notify_after`, windows aligned on the clock); alerts, reminders and mes
 installs need `notify_after` on the `events_notifications_*` tables (live, template and monthly, after
 `task_lifetime`) and `options_notifier.digest_minutes`; see `sql/schema/main.sql`.
 
+## Preview images
+
+Users can leave the token previews and event screenshots out of their notifications (Settings → "🖼 Preview images",
+`!previews off` on Matrix); on by default. `/about_token` still shows the token's image. Existing installs need
+`options_notifier.preview_images` (`enum('yes','no') DEFAULT NULL`).
+
 ## Teia events
 
 `bots-teia-events` (profile `bots`) polls the Teia events contract (`KT1KDXX…913o`) every 5 minutes and announces each
@@ -507,7 +513,7 @@ ALTER TABLE options_notifier ADD COLUMN notify_teia_governance enum('yes','no') 
 A third messenger, notifications first: the same event and info notifications as on Telegram, in a direct message,
 managed with text commands - `!add tz1… [name]`, `!wallets`, `!summary`, `!remove`, `!stop` (pause; any message
 resumes), `!help`, and `!settings` for the user-level settings (`!on`/`!off <type>`, `!digest`, `!threshold`,
-`!reminder`, `!attestations`). A bare Tezos address is taken as `!add`. Per-wallet filters stay on Telegram and Discord.
+`!reminder`, `!attestations`, `!previews`). A bare Tezos address is taken as `!add`. Per-wallet filters stay on Telegram and Discord.
 
 ```sh
 # .env: MATRIX_USER=@bot:example.org  MATRIX_PASSWORD=...  MATRIX_HOMESERVER_URL=https://matrix.example.org

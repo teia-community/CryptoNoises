@@ -1266,6 +1266,9 @@ trait AbstractBot_Notification_Events
             ->logDebugLine()
             ;
 
+        if (!$user->options()->isPreviewImages())
+            $notification->setPreviewThumbnailUrl(null)->setPreviewAnimationUrl(null)->setPreviewMovieClipUrl(null);
+
         return $notification;
     }
 
