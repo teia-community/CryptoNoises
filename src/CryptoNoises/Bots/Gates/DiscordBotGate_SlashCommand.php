@@ -3,12 +3,12 @@
 namespace CryptoNoises\Bots\Gates;
 
 use CryptoNoises\Bots\Core\SlashCommand;
+use CryptoNoises\Bots\Core\UserRequest;
 use CryptoNoises\Localize\Phrase;
 use CryptoNoises\Models;
 use Discord\Builders\MessageBuilder;
 use Discord\Discord;
 use Discord\Parts\Interactions\Interaction;
-use Exception;
 
 trait DiscordBotGate_SlashCommand
 {
@@ -29,54 +29,52 @@ trait DiscordBotGate_SlashCommand
             return false;
         }
 
-        $result = $botGate->routeBySlashCommand($discord, $interaction, $slashCommand);
+        $result = false;
+
+        if (!UserRequest::Run(DiscordBotGate::class, function () use (&$result, $botGate, $discord, $interaction, $slashCommand)
+            { $result = $botGate->routeBySlashCommand($discord, $interaction, $slashCommand); },
+            ['command' => $slashCommand->command, 'vars' => $slashCommand->vars]))
+        {
+            $botGate->replySystemError();
+        }
+
         return $logRecord->done($result);
     }
 
     public function routeBySlashCommand(Discord $discord, Interaction $interaction, SlashCommand $slashCommand): bool
     {
-        try
+        // Options the user left empty are not sent at all
+        $address = $slashCommand->vars['address'] ?? null;
+
+        switch ($slashCommand->command)
         {
-            switch ($slashCommand->command)
-            {
-                case SlashCommand::START:               return $this->start();
-                case SlashCommand::HELP:                return $this->help();
+            case SlashCommand::START:               return $this->start();
+            case SlashCommand::HELP:                return $this->help();
 
-                case SlashCommand::SUMMARY:             return $this->walletsSummary();
-                case SlashCommand::WALLETS_LIST:        return $this->walletsList();
-                case SlashCommand::ADD_WALLET:          return $this->walletAdd($slashCommand->vars['address'], null);
-                case SlashCommand::DELETE_WALLET:       return $this->walletDelete($slashCommand->vars['address'], null);
+            case SlashCommand::SUMMARY:             return $this->walletsSummary();
+            case SlashCommand::WALLETS_LIST:        return $this->walletsList();
+            case SlashCommand::ADD_WALLET:          return $this->walletAdd($address, null);
+            case SlashCommand::DELETE_WALLET:       return $this->walletDelete($address, null);
 
-                case SlashCommand::FOLLOWING:           return $this->following();
-                case SlashCommand::FOLLOW:              return $this->follow($slashCommand->vars['address'], null);
-                case SlashCommand::UNFOLLOW:            return $this->unfollow($slashCommand->vars['address'], null);
+            case SlashCommand::FOLLOWING:           return $this->following();
+            case SlashCommand::FOLLOW:              return $this->follow($address, null);
+            case SlashCommand::UNFOLLOW:            return $this->unfollow($address, null);
 
-                case SlashCommand::DOMAINS:             return $this->domains();
-                case SlashCommand::OFFERS:              return $this->offers();
-                case SlashCommand::COINS:               return $this->coinsRates();
+            case SlashCommand::DOMAINS:             return $this->domains();
+            case SlashCommand::OFFERS:              return $this->offers();
+            case SlashCommand::COINS:               return $this->coinsRates();
 
-                case SlashCommand::SETTINGS:            return $this->settings();
+            case SlashCommand::SETTINGS:            return $this->settings();
 
-                case SlashCommand::ABOUT_TOKEN:         return $this->aboutToken($slashCommand->vars['address'], $slashCommand->vars['token_id']);
+            case SlashCommand::ABOUT_TOKEN:         return $this->aboutToken($address, $slashCommand->vars['token_id'] ?? null);
 
-                // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+            // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-                case SlashCommand::REDIRECT_DM:         return $this->redirectDM($interaction);
-
-            }
-
-            throw new Exception("Unknown command [$slashCommand->command]");
-        }
-        catch (Exception $e)
-        {
-            $discord->getLogger()->error("ERR: ".$e->getMessage(), [
-                'location'      => 'DiscordBotGate->'.__FUNCTION__,
-                'attributes'    => $interaction->getRawAttributes(),
-            ]);
+            case SlashCommand::REDIRECT_DM:         return $this->redirectDM($interaction);
         }
 
-        $result = $this->doCallbackIsUndefined($this->dcBotConnection->user);
-        $this->sendNotifications($result);
+        // A command registered by an older version of the bot
+        $this->sendNotifications($this->doCallbackIsUndefined($this->dcBotConnection->user));
         return false;
     }
 }

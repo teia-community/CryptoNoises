@@ -4,9 +4,11 @@ namespace CryptoNoises\ControllersApi;
 
 use CryptoNoises\Bots\Connections\TelegramBotConnection;
 use CryptoNoises\Bots\Connections\TelegramBotWebhook;
+use CryptoNoises\Bots\Core\UserRequest;
 use CryptoNoises\Bots\Gates\TelegramBotGate;
 use CryptoNoises\Config;
-use CryptoNoises\Core\Log;
+use CryptoNoises\Localize\Notification;
+use CryptoNoises\Localize\Phrase;
 use Exception;
 use const TELEGRAM_BOT_API;
 
@@ -29,7 +31,9 @@ class TelegramBotController
      */
     public static function HandleUpdate(?string $rawUpdate = null): void
     {
-        try
+        $botGate = null;
+
+        $ok = UserRequest::Run(self::class, function () use (&$botGate, $rawUpdate)
         {
             $tgBotConnection = new TelegramBotConnection();
 
@@ -72,14 +76,13 @@ class TelegramBotController
             {
                 $botGate->routeByUserMessage($tgBotConnection->webhook->getMessageText());
             }
-        }
-        catch (Exception $e)
-        {
-            $errorData = [];
-            $errorData['channel_id']   = TelegramBotConnection::UnpackBotId(TELEGRAM_BOT_API);
-            $errorData['data_request'] = $rawUpdate ?? file_get_contents("php://input");
+        }, [
+            'channel_id'   => TelegramBotConnection::UnpackBotId(TELEGRAM_BOT_API),
+            'data_request' => $rawUpdate ?? file_get_contents("php://input"),
+        ]);
 
-            Log::Fatal(self::class, __FUNCTION__, $e->getMessage(), $errorData);
-        }
+        // Tell the user, instead of leaving the message unanswered
+        if (!$ok && $botGate !== null)
+            UserRequest::Run(self::class, fn () => $botGate->sendNotifications(Notification\Custom::I(Phrase::I()->systemError)));
     }
 }

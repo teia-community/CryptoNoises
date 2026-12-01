@@ -7,8 +7,10 @@ use CryptoNoises\Bots\AbstractBotGate;
 use CryptoNoises\Bots\Connections\DiscordBotConnection;
 use CryptoNoises\Bots\Core\NotificationSendFailedException;
 use CryptoNoises\Bots\Core\NotificationSendSkippedException;
+use CryptoNoises\Bots\Core\UserRequest;
 use CryptoNoises\Entities\CallbackAction;
 use CryptoNoises\Localize\Notification;
+use CryptoNoises\Localize\Phrase;
 use Discord\Discord;
 use Discord\Parts\Channel\Channel;
 use Discord\Parts\Interactions\Interaction;
@@ -286,5 +288,11 @@ class DiscordBotGate extends AbstractBot implements AbstractBotGate
     public function sendNotifications(?Notification $notification): void
     {
         $this->dcBotConnection->sendBotNotifications($notification);
+    }
+
+    /** After a failed request: tell the user, instead of leaving Discord to say the bot did not respond */
+    public function replySystemError(): void
+    {
+        UserRequest::Run(self::class, fn () => $this->sendNotifications(Notification\Custom::I(Phrase::I()->systemError)));
     }
 }

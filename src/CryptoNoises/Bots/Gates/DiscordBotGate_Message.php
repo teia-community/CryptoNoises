@@ -4,6 +4,7 @@ namespace CryptoNoises\Bots\Gates;
 
 use CryptoNoises\Bots\Connections\DiscordBotConnection;
 use CryptoNoises\Bots\Core\SlashCommand;
+use CryptoNoises\Bots\Core\UserRequest;
 use CryptoNoises\Localize\Notification;
 use CryptoNoises\Localize\Phrase;
 use CryptoNoises\Models;
@@ -57,7 +58,14 @@ trait DiscordBotGate_Message
             return false;
         }
 
-        $result = $botGate->routeByMessage($message);
+        $result = false;
+
+        if (!UserRequest::Run(DiscordBotGate::class, function () use (&$result, $botGate, $message)
+            { $result = $botGate->routeByMessage($message); }))
+        {
+            $botGate->replySystemError();
+        }
+
         return $logRecord->done($result);
     }
 
@@ -121,7 +129,7 @@ trait DiscordBotGate_Message
             switch ($slashCommand->command)
             {
                 case SlashCommand::ADD_WALLET:          return $this->walletAdd($message, null);
-                case SlashCommand::RENAME_WALLET:       return $this->walletRename((int)$slashCommand->vars['wallet_adid'], $message);
+                case SlashCommand::RENAME_WALLET:       return $this->walletRename((int) ($slashCommand->vars['wallet_adid'] ?? 0), $message);
                 case SlashCommand::DELETE_WALLET:       return $this->walletDelete($message, null);
 
                 case SlashCommand::FOLLOW:              return $this->follow($message, null);

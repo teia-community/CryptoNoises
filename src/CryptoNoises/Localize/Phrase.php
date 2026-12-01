@@ -40,8 +40,8 @@ class Phrase
     public string $poweredByCoinGecko                   = "Powered by CoinGecko";
     public string $actionRedirectToOpenTicket           = "🎟 Open Ticket";
 
-    public string $walletRenameFailed                   = 'Cannot rename wallet';
-    public string $walletRenameFailed_BadWalletName     = 'Bad wallet name';
+    public string $walletRenameFailed                   = 'This wallet is no longer in your list.';
+    public string $walletRenameFailed_BadWalletName     = 'The name must be 1 to 128 characters long.';
 
     public string $walletWasDeleted                     = '❌ Wallet was successfully deleted';
 

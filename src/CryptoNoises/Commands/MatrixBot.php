@@ -8,9 +8,11 @@ use CryptoCore\Vss\Vss;
 use CryptoNoises\Bots\Connections\MatrixBotConnection;
 use CryptoNoises\Bots\Connections\MatrixClient;
 use CryptoNoises\Bots\Connections\MatrixCrossSigning;
+use CryptoNoises\Bots\Core\UserRequest;
 use CryptoNoises\Bots\Gates\MatrixBotGate;
 use CryptoNoises\Config;
 use CryptoNoises\Localize\Notification;
+use CryptoNoises\Localize\Phrase;
 use CryptoNoises\Models;
 use Throwable;
 
@@ -191,7 +193,10 @@ class MatrixBot extends AbstractCommand
                     if ($this->roomSize($roomId) > 2)
                         continue;   // a group room the bot is still in: it does not take commands there
 
-                    $this->gate($sender, $roomId)?->routeByUserMessage((string) ($event['content']['body'] ?? ''));
+                    $gate = $this->gate($sender, $roomId);
+
+                    if ($gate !== null && !UserRequest::Run(self::class, fn () => $gate->routeByUserMessage((string) ($event['content']['body'] ?? '')), ['room' => $roomId]))
+                        UserRequest::Run(self::class, fn () => $gate->sendNotifications(Notification\Custom::I(Phrase::I()->systemError)));
                 }
                 catch (Throwable $e)
                 {
