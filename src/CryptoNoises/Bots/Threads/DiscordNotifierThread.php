@@ -52,7 +52,7 @@ class DiscordNotifierThread extends DiscordAbstractThread
 
         // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-        if (!empty($notificationItem['notify_after']))
+        if (!empty($notificationItem['notify_after']) && Models\EventsNotifications::IsDigestUser((int) $notificationItem['user_id']))
             return $this->processEventDigest((int) $notificationItem['user_id']);
 
         $tsTaskStart = Time::Microtime();

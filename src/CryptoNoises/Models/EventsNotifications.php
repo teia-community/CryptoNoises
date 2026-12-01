@@ -62,7 +62,8 @@ class EventsNotifications extends VssModel
         ];
 
         // Due at the end of the user's current digest window (windows aligned on the clock), or after a short wait
-        // for a preview being made (EventFlow::RequestPreview); a delayed row is sent like a digest of one
+        // for a preview, profile or contract metadata being fetched (EventFlow::save); only a digest user's rows are
+        // bundled (IsDigestUser)
         if ($digestMinutes > 0)
             $item['notify_after'] = VssDbExp::query('FROM_UNIXTIME(CEIL(UNIX_TIMESTAMP() / '.($digestMinutes * 60).') * '.($digestMinutes * 60).')');
         else if (self::$delaySec > 0)
@@ -73,6 +74,12 @@ class EventsNotifications extends VssModel
 
     /** @var array<int, array{int, int}> user => [digest minutes, read at], per process */
     private static array $digestMinutes = [];
+
+    /** Whether the user's due rows are sent as one message: rows that only waited for a preview are not */
+    public static function IsDigestUser(int $userId): bool
+    {
+        return self::DigestMinutes($userId) > 0;
+    }
 
     private static function DigestMinutes(int $userId): int
     {
