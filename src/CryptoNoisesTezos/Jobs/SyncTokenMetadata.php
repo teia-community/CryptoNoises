@@ -11,6 +11,10 @@ use Exception;
 
 class SyncTokenMetadata extends AbstractJob
 {
+    // Catch-up tasks for old tokens give up after this many tries: what still fails is a dead host or an unpinned
+    // file. Tokens near the head or with new activity keep the queue's retries, their metadata may be on its way.
+    const kBACKFILL_TRIES = 2;
+
     public function execute(array $taskItem): JobResult
     {
         $this->initJob();
@@ -106,7 +110,14 @@ class SyncTokenMetadata extends AbstractJob
                 'error_msg'         => $this->getJobId().': '.$e->getMessage(),
             ]);
 
-            return JobResult::FailedWithCode($e->getCode());
+            $result = JobResult::FailedWithCode($e->getCode());
+
+            if ($result->code() == JobResult::kFailedAndPostpone
+                && $taskItem['priority'] >= \CryptoCore\Models\Queues\QueueAbstract::kPRIORITY_Default
+                && $taskItem['iteration'] >= self::kBACKFILL_TRIES)
+                $result = JobResult::FailedAndClose();
+
+            return $result;
         }
     }
 
