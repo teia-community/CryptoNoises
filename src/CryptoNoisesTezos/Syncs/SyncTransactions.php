@@ -280,7 +280,7 @@ class SyncTransactions implements BatchedLevelSyncInterface
         if ($missing)
         {
             Models\Address::model()->createMany($missing);
-            $known += Models\Address::model()->getAdidsByAddresses($missing);
+            $known += Models\Address::model()->getAdidsByAddresses($missing, true);
         }
 
         foreach ($known as $address => $adid)

@@ -29,9 +29,13 @@ class Address extends VssModel
         return Vss::dbTezos()->queryRow($sql, ['adid'=>$adid]);
     }
 
-    public function getItemByAddress(string $address): ?array
+    /**
+     * @param bool $latest read the latest committed row, not the open transaction's snapshot: after an INSERT IGNORE
+     *                     that another process won, the snapshot does not have the row (REPEATABLE READ)
+     */
+    public function getItemByAddress(string $address, bool $latest = false): ?array
     {
-        $sql = "SELECT * FROM {$this->tableName()} WHERE address = :address";
+        $sql = "SELECT * FROM {$this->tableName()} WHERE address = :address".($latest ? ' FOR SHARE' : '');
 
         return Vss::dbTezos()->queryRow($sql, ['address'=>$address]);
     }
@@ -41,9 +45,10 @@ class Address extends VssModel
      * source of round trips when a whole level range is synced at once.
      *
      * @param string[] $addresses
+     * @param bool $latest as for getItemByAddress(): use it to read back rows just created
      * @return array<string, int> address => adid, missing addresses simply absent
      */
-    public function getAdidsByAddresses(array $addresses): array
+    public function getAdidsByAddresses(array $addresses, bool $latest = false): array
     {
         $result = [];
 
@@ -62,7 +67,7 @@ class Address extends VssModel
                 SELECT adid, address
                 FROM {$this->tableName()}
                 WHERE address IN (".join(',', $names).")
-            ", $params);
+            ".($latest ? 'FOR SHARE' : ''), $params);
 
             foreach ($rows ?: [] as $row)
                 $result[(string) $row['address']] = (int) $row['adid'];

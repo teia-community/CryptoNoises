@@ -72,7 +72,7 @@ class TezosAddress
 
         Models\Address::model()->create($address);
 
-        return Models\Address::model()->getItemByAddress($address);
+        return Models\Address::model()->getItemByAddress($address, true);
     }
 
     public static function GetOrCreateAdid(?string $address): ?int
