@@ -7,6 +7,7 @@ use CryptoNoises\Localize\NotificationButton;
 
 /**
  * The user's baker missed at least their threshold of attestations within an hour, or a block (BakerAlerts).
+ * It keeps its rights: those are only lost when the baker is deactivated after a long downtime.
  *
  * Placeholders are bound in AbstractBot_Notification_Events::bindBakerEvent(); a line whose value is unknown there
  * is dropped.
@@ -25,7 +26,7 @@ class BakerMissedRights extends AbstractTransaction
         if (self::IsTelegram())
         {
             $this->description = [
-                '🚨 <a href="{###BAKER_URL###}">{###BAKER_NAME###}</a> is missing rights',
+                '🚨 <a href="{###BAKER_URL###}">{###BAKER_NAME###}</a> {###MISSED_SUMMARY###}',
                 '- Attestations missed within the last hour: <b>{###MISSED_ATTESTATIONS###}</b>',
                 '- Blocks missed: <b>{###MISSED_BLOCKS###}</b>',
                 '- Levels: {###LEVELS###}',
@@ -33,7 +34,7 @@ class BakerMissedRights extends AbstractTransaction
         }
         else if (self::IsDiscord())
         {
-            $this->title = ['{###BAKER_NAME###} is missing rights'];
+            $this->title = ['{###BAKER_NAME###} {###MISSED_SUMMARY###}'];
             $this->url   = '{###BAKER_URL###}';
 
             $this->description = [

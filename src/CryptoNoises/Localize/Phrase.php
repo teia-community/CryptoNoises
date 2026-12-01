@@ -71,7 +71,7 @@ class Phrase
     public string $filterTypeOrigination               = '📜 Contracts you originate';
     public string $filterTypeMessages                  = '💬 Messages to you';
     public string $filterTypeBakerDelegators           = '🧑‍🍳 Your delegators & stakers (bakers)';
-    public string $filterTypeBakerAlerts               = '🚨 Missed rights, DAL & governance (bakers)';
+    public string $filterTypeBakerAlerts               = '🚨 Missed attestations & blocks, DAL & governance (bakers)';
 
     // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
