@@ -1493,10 +1493,17 @@ trait AbstractBot_Notification_Events
         $other = $customData[CustomData::kPREV_BAKER] ?? null;
         $bindOrHide('{###OTHER_BAKER###}', $other ? Notification::SafeText($customData[CustomData::kPREV_BAKER_NAME] ?? $network->getWalletShortName($other)) : null);
 
-        // Missed rights
+        // Missed attestations and blocks
         $attestations = (int) ($customData['missed_attestations'] ?? 0);
         $slots        = (int) ($customData['missed_slots'] ?? 0);
         $blocks       = (int) ($customData['missed_blocks'] ?? 0);
+
+        // "missed 12 attestations", "missed a block", "missed 3 attestations and a block"
+        $missed = array_filter([
+            $attestations ? ($attestations == 1 ? 'an attestation' : "$attestations attestations") : null,
+            $blocks       ? ($blocks == 1 ? 'a block' : "$blocks blocks") : null,
+        ]);
+        $bindOrHide('{###MISSED_SUMMARY###}', $missed ? 'missed '.join(' and ', $missed) : null);
 
         $bindOrHide('{###MISSED_ATTESTATIONS###}', $attestations ? $attestations.' ('.$slots.' slot'.($slots == 1 ? '' : 's').')' : null);
         $bindOrHide('{###MISSED_BLOCKS###}',       $blocks ?: null);

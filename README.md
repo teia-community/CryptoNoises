@@ -956,12 +956,13 @@ rights, DAL & governance"):
 - **Delegators and stakers.** A wallet started or stopped delegating to it (with the baker it came from or went to),
   or staked / unstaked with it. These come from the account-operation analyzer, as the baker's side of the same
   operations, and respect the transaction threshold, so a busy baker can leave out dust delegations.
-- **Missed rights.** When the baker misses at least N attestations within an hour - N set per user under Settings ->
+- **Missed attestations and blocks.** When the baker misses at least N attestations within an hour - N set per user under Settings ->
   "🚨 Missed attestations" (every miss, 3, 10, 25, 50 or off; 10 by default) - or any block. Missing one now and then
   is normal, but a minute of downtime already misses about ten (a block every 6 seconds, about 600 an hour); an
   offline baker misses one every block. Only
   misses after the last one reported to that user count, so a baker that stays down is reported again each time it
   has missed N more, and a slow trickle never alerts. Missed blocks always alert: they are rare and cost rewards.
+  The baker keeps its rights meanwhile: it only loses them when it is deactivated after a long downtime.
 - **DAL participation.** A baker that attests less than the protocol's minimal share (2/3) of the DAL slots it could
   attest in a cycle loses that cycle's DAL rewards. The alert goes out once per cycle while the cycle can still be
   saved, from the node's verdict (`dal_participation`: attested / attestable slots, expected rewards), and waits for
@@ -977,7 +978,7 @@ protocol constants (DAL ratio, cycle length; re-read every ten minutes) come fro
 `TEZOS_RPC_URLS` (three public ones by default; a self-hosted TzKT has no such endpoint). Every minute their heads
 are compared, and a node more than two levels behind the best, or one that fails, is skipped until the next
 comparison; earlier ones are preferred. Voting period ends are given as a time and as the
-cycle and level they fall on. Missed rights are counted a few levels short of the head, where a right's outcome is
+cycle and level they fall on. Misses are counted a few levels short of the head, where a right's outcome is
 final, over the hour by the clock (the level an hour ago comes from TzKT: block times change with protocol upgrades,
 60 s at launch and 6 s now); the highest level reported to each user is kept in `config`
 (`BakerAlerts.Missed.<user>.<baker>`). DAL and governance alerts go out once per (alert, user), recorded in
