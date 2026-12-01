@@ -27,6 +27,8 @@ trait MatrixBotGate_Settings
                                     fn ($v) => $options->setFinalizeReminderSec($v), 'Finalize reminder', fn () => Phrase::FinalizeReminder($options->getFinalizeReminderSec())),
             'attestations'  => $this->settingsPick($options, $args[0] ?? '', ['off' => 0, '1' => 1, '3' => 3, '10' => 10, '25' => 25, '50' => 50],
                                     fn ($v) => $options->setMissedAttestationsAlert($v), 'Missed attestations', fn () => Phrase::MissedAttestations($options->getMissedAttestationsAlert())),
+            'previews'      => $this->settingsPick($options, $args[0] ?? '', ['on' => true, 'off' => false],
+                                    fn ($v) => $options->setPreviewImages($v), 'Preview images', fn () => $options->isPreviewImages() ? 'on' : 'off'),
             'threshold'     => $this->settingsThreshold($options, $args),
             default         => null,
         };
@@ -47,6 +49,7 @@ trait MatrixBotGate_Settings
             '📬 Digest: '.Phrase::Digest($options->getDigestMinutes()).' - <code>!digest off|15m|1h|3h</code>',
             '💰 Minimum transaction: '.$tez($options->getThreshold(OptionsNotifier::kThresholdTransaction)).' - <code>!threshold 0.5</code>',
             '🟠 Minimum offer: '.$tez($options->getThreshold(OptionsNotifier::kThresholdOffer)).' - <code>!threshold offer 1</code>',
+            '🖼 Preview images: '.($options->isPreviewImages() ? 'on' : 'off').' - <code>!previews on|off</code>',
             '⏳ Finalize reminder: '.Phrase::FinalizeReminder($options->getFinalizeReminderSec()).' - <code>!reminder off|now|1d|3d|7d</code>',
             '🚨 Missed attestations: '.Phrase::MissedAttestations($options->getMissedAttestationsAlert()).' - <code>!attestations off|1|3|10|25|50</code>',
             ' ',

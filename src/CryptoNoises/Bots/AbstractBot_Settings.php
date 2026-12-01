@@ -51,6 +51,12 @@ trait AbstractBot_Settings
                 $notification = $this->doSettings_Digest($user, $callbackAction, $caBuilder);
                 break;
 
+            // A switch: flipped from the main screen, which is shown again
+            case 'preview-images.toggle':
+                $user->options()->setPreviewImages(!$user->options()->isPreviewImages());
+                $notification = null;
+                break;
+
             default:
                 $notification = null;
                 break;
@@ -82,6 +88,9 @@ trait AbstractBot_Settings
 
             $buttons[] = NotificationButton::CallbackAction(Phrase::I()->digest.': '.Phrase::Digest($options->getDigestMinutes()),
                 $caBuilder->newEventAuid('digest'));
+
+            $buttons[] = NotificationButton::CallbackAction(Phrase::I()->previewImages.': '.($options->isPreviewImages() ? 'On' : 'Off'),
+                $caBuilder->newEventAuid('preview-images.toggle'));
 
             $buttons[] = NotificationButton::CallbackAction(Phrase::I()->missedAttestations.': '
                 .Phrase::MissedAttestations($options->getMissedAttestationsAlert()),

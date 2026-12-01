@@ -28,7 +28,7 @@ class Help extends Notification
             '<code>!wallets</code> - the wallets you watch',
             '<code>!summary</code> - their balances',
             '<code>!remove</code> - stop watching a wallet',
-            '<code>!settings</code> - notification types, digest, minimum amounts, reminders',
+            '<code>!settings</code> - notification types, digest, minimum amounts, reminders, preview images',
             '<code>!stop</code> - pause all notifications (send anything to resume)',
             '<code>!help</code> - this list',
         ];

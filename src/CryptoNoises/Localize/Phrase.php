@@ -87,6 +87,7 @@ class Phrase
 
     public string $digest                               = '📬 Digest';
     public string $digestInfo                           = 'Bundle routine wallet activity (payments, NFT transfers, sales, offers…) into one message per period. Alerts, reminders and messages still come at once:';
+    public string $previewImages                        = '🖼 Preview images';
     public string $missedAttestations                   = '🚨 Missed attestations';
     public string $missedAttestationsInfo               = 'For bakers: alert me when my baker misses at least this many attestations within an hour (missed blocks always alert):';
 
