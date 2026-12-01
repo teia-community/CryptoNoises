@@ -189,7 +189,7 @@ class SyncAccountOperations implements MultiPathLevelSyncInterface
             if (!isset($known[$address]))
             {
                 Models\Address::model()->createMany([$address]);
-                $known = Models\Address::model()->getAdidsByAddresses([$address]);
+                $known = Models\Address::model()->getAdidsByAddresses([$address], true);
             }
 
             if (!isset($known[$address]))
@@ -227,7 +227,7 @@ class SyncAccountOperations implements MultiPathLevelSyncInterface
         if ($missing)
         {
             Models\Address::model()->createMany($missing);
-            $known += Models\Address::model()->getAdidsByAddresses($missing);
+            $known += Models\Address::model()->getAdidsByAddresses($missing, true);
         }
 
         foreach ($known as $address => $adid)
