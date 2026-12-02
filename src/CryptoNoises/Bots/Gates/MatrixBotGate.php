@@ -90,6 +90,9 @@ class MatrixBotGate extends AbstractBot implements AbstractBotGate
         $user    = $this->connection->user;
         $message = trim($message);
 
+        // The pending "!add" / "!remove" without an address, as Telegram and Discord read it before routing
+        $user->readNextActionAndCleanUp();
+
         // "!add tz1…", or the same without the "!"; "/" too, for clients that let it through
         [$word, $query] = Helper::SplitBySpaces(ltrim($message, '!/'), 2);
         $isCommand = $message !== '' && ($message[0] === '!' || $message[0] === '/');

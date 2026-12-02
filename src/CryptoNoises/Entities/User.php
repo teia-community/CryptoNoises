@@ -274,7 +274,7 @@ class User
     //------------------------------------------------------------------------------------------------------------------
     // Next Actions
 
-    private ?array $nextAction;
+    private ?array $nextAction = null;
 
     public function readNextActionAndCleanUp(): void
     {
