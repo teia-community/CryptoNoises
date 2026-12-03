@@ -50,7 +50,7 @@ abstract class EventFlowType
     const BakerStaker                       = 'baker-staker';                   // stake | unstake
     const BakerMissedRights                 = 'baker-missed-rights';            // missed attestations and blocks
     const BakerDal                          = 'baker-dal';                      // insufficient | recovered | denounced
-    const Governance                        = 'governance';                     // period | proposal | vote-reminder
+    const Governance                        = 'governance';                     // proposal | vote-reminder
 
     const TeiaEvent                         = 'teia-event';
     const TeiaGovernance                    = 'teia-governance';                // multisig-proposal | multisig-reminder | dao-proposal | poll                     // a new event on teia.art/events, for everyone

@@ -381,12 +381,6 @@ class BakerAlerts extends AbstractCommand
         {
             foreach ($this->watcherIds($baker) as $userId)
             {
-                if ($newPeriod && Models\BakerAlertsSent::model()->claim("period:$index:$baker", $userId))
-                {
-                    $this->push(Enum\EventFlowType::Governance, 'period', $baker, $userId, $periodInfo);
-                    $sent++;
-                }
-
                 foreach ($newProposals as $proposal)
                 {
                     if (Models\BakerAlertsSent::model()->claim("proposal:{$proposal['hash']}:$index:$baker", $userId))

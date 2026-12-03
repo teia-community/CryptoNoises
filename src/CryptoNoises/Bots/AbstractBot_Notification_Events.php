@@ -401,12 +401,6 @@ trait AbstractBot_Notification_Events
             $notification   = Notification\Transaction\BakerDalDenounced::I($user);
             $thresholdScope = null;
         }
-        else if ($notificationType == Enum\NotificationType::GovernancePeriod)
-        {
-            $notifyFilter   = OptionsNotifier::kNotify_BakerAlerts;
-            $notification   = Notification\Transaction\GovernancePeriod::I($user);
-            $thresholdScope = null;
-        }
         else if ($notificationType == Enum\NotificationType::GovernanceProposal)
         {
             $notifyFilter   = OptionsNotifier::kNotify_BakerAlerts;
@@ -748,7 +742,6 @@ trait AbstractBot_Notification_Events
             case Enum\NotificationType::BakerDalInsufficient:
             case Enum\NotificationType::BakerDalRecovered:
             case Enum\NotificationType::BakerDalDenounced:
-            case Enum\NotificationType::GovernancePeriod:
             case Enum\NotificationType::GovernanceProposal:
             case Enum\NotificationType::GovernanceVoteReminder:
             case Enum\NotificationType::TeiaEvent:
@@ -1084,7 +1077,7 @@ trait AbstractBot_Notification_Events
         if (in_array($notificationType, [
             Enum\NotificationType::BakerDelegatorJoined, Enum\NotificationType::BakerDelegatorLeft,
             Enum\NotificationType::BakerStakerStake, Enum\NotificationType::BakerStakerUnstake,
-            Enum\NotificationType::BakerMissedRights, Enum\NotificationType::GovernancePeriod,
+            Enum\NotificationType::BakerMissedRights,
             Enum\NotificationType::BakerDalInsufficient, Enum\NotificationType::BakerDalRecovered, Enum\NotificationType::BakerDalDenounced,
             Enum\NotificationType::GovernanceProposal, Enum\NotificationType::GovernanceVoteReminder]))
         {
