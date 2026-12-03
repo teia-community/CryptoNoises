@@ -974,7 +974,7 @@ rights, DAL & governance"):
   saved, from the node's verdict (`dal_participation`: attested / attestable slots, expected rewards), and waits for
   30 attestable slots - early in a cycle one miss reads as insufficient. If it recovers within the cycle, one more
   message says so; a denunciation for a DAL attestation is reported once per cycle too.
-- **Governance.** A new voting period, a new protocol proposal, and a reminder when a vote closes within a day and
+- **Governance.** A new protocol proposal, and a reminder when a vote closes within a day and
   the baker has not voted (TzKT's voter status `none`; there is something to vote on: an exploration or promotion
   ballot, or a proposal period that has proposals).
 

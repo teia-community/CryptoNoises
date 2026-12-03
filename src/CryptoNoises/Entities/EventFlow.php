@@ -925,7 +925,6 @@ class EventFlow
         else if ($this->event_type == Enum\EventFlowType::Governance)
         {
             $notificationType = match ($this->event_details) {
-                'period'        => NotificationType::GovernancePeriod,
                 'proposal'      => NotificationType::GovernanceProposal,
                 'vote-reminder' => NotificationType::GovernanceVoteReminder,
                 default         => null,

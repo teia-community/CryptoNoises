@@ -103,7 +103,6 @@ abstract class NotificationType
     const BakerDalInsufficient              = 'baker-dal-insufficient';
     const BakerDalRecovered                 = 'baker-dal-recovered';
     const BakerDalDenounced                 = 'baker-dal-denounced';
-    const GovernancePeriod                  = 'governance-period';
     const GovernanceProposal                = 'governance-proposal';
     const GovernanceVoteReminder            = 'governance-vote-reminder';
 
