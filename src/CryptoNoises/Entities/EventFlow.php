@@ -712,6 +712,10 @@ class EventFlow
         {
             $this->pushEventNotificationByOwnerAdid($targetAdid, $targetAddress, $eventFlowId, NotificationType::ChatReply);
         }
+        else if ($this->event_type == Enum\EventFlowType::TeiaDm)
+        {
+            $this->pushEventNotificationByOwnerAdid($targetAdid, $targetAddress, $eventFlowId, NotificationType::TeiaDm);
+        }
 
         //===[ LIST/UNLIST EVENTS ]=====================================================================================
 

@@ -18,9 +18,8 @@ class TeiaComments
 {
     public const CommentsKTID                       = 'KT1FXFxUcZvne1ApoSaeZfvmDR73u2BsuFUP';
 
-    // Teia also runs comments on DAO polls (KT1FrjJUWKXpJ9nQaNJcwjqCkjMsCcYU5y9o) and channel messages
-    // (KT19ooSLPFxJQ5mx3kR4Qo2UY4KJDcdMdng9). Neither belongs to a token or a wallet, so neither is a
-    // notification this bot can route to anybody.
+    // Teia also runs comments on DAO polls (KT1FrjJUWKXpJ9nQaNJcwjqCkjMsCcYU5y9o), which belong to no token or
+    // wallet, so there is nobody to route them to. Channel messages are Setapp\TeiaChannels: DMs are routed.
 
     public const Bigmap_Comments                    = 809635;       # KT1FXFxUcZvne1ApoSaeZfvmDR73u2BsuFUP / comments
 }

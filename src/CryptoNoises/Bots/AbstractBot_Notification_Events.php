@@ -431,6 +431,12 @@ trait AbstractBot_Notification_Events
             $notification   = Notification\Transaction\ChatReply::I($user);
             $thresholdScope = null;
         }
+        else if ($notificationType == Enum\NotificationType::TeiaDm)
+        {
+            $notifyFilter   = OptionsNotifier::kNotify_Messages;
+            $notification   = Notification\Transaction\TeiaDm::I($user);
+            $thresholdScope = null;
+        }
         else if ($notificationType == Enum\NotificationType::Origination)
         {
             $notifyFilter   = OptionsNotifier::kNotify_Origination;
@@ -744,6 +750,7 @@ trait AbstractBot_Notification_Events
             case Enum\NotificationType::Origination:
             case Enum\NotificationType::ChatMessage:
             case Enum\NotificationType::ChatReply:
+            case Enum\NotificationType::TeiaDm:
             case Enum\NotificationType::BakerMissedRights:
             case Enum\NotificationType::BakerDalInsufficient:
             case Enum\NotificationType::BakerDalRecovered:
@@ -1144,6 +1151,11 @@ trait AbstractBot_Notification_Events
         if ($notificationType == Enum\NotificationType::ChatMessage)
         {
             $notification->bind('{###ENCRYPTED###}', !empty($customData['encrypted']) ? '🔒 End-to-end encrypted' : Notification::HIDE_ME);
+        }
+
+        if ($notificationType == Enum\NotificationType::TeiaDm)
+        {
+            $notification->bind('{###DM_URL###}', \CryptoCore\Setapp\TeiaChannels::ChannelUrl.rawurlencode((string) ($customData['channel_id'] ?? '')));
         }
 
         // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
