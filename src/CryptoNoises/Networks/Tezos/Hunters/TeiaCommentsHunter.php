@@ -132,7 +132,7 @@ class TeiaCommentsHunter extends AbstractHunter
      * `content` is bytes: Teia writes an ipfs:// URI to a {"type":"teia-token-comment","content":...} document, which
      * is fetched when the notification is sent; anything else is the text itself.
      */
-    private static function Content($hex): array
+    public static function Content($hex): array
     {
         $raw = is_string($hex) && ctype_xdigit($hex) && strlen($hex) % 2 == 0 ? trim((string) hex2bin($hex)) : '';
 

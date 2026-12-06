@@ -14,8 +14,7 @@ use Exception;
  * Direct messages on teia.art (see Setapp\TeiaChannels): a message posted in a DM is addressed to the other participant.
  * Messages in real channels are addressed to nobody in particular and are skipped.
  *
- * The message text is deliberately not passed on, as for tez.cool's chats: anyone can open a DM with any wallet, so the
- * text would make the bot a channel for spam and phishing links. The notification links to the DM instead.
+ * The text is fetched from the message's IPFS document when notifying, as for Teia comments.
  */
 class TeiaChannelsHunter extends AbstractHunter
 {
@@ -60,7 +59,8 @@ class TeiaChannelsHunter extends AbstractHunter
             $event->event_type      = Enum\EventFlowType::TeiaDm;
             $event->sender_address  = $recInit['sender'];
             $event->target_address  = $recipient;
-            $event->custom_data     = ['channel_id' => (string) $channelId];
+            $event->custom_data     = ['channel_id' => (string) $channelId]
+                                    + TeiaCommentsHunter::Content($recInit['parameter']['value']['content'] ?? null);
 
             $this->parser->pushEvent($event);
             return true;

@@ -5,12 +5,7 @@ namespace CryptoNoises\Localize\Notification\Transaction;
 use CryptoNoises\Entities\User;
 use CryptoNoises\Localize\NotificationButton;
 
-/**
- * A direct message to the wallet on teia.art.
- *
- * The message text is not shown on purpose: any wallet can open a DM, and a bot notification must not carry what a
- * stranger wrote. The button opens the DM, where it is read.
- */
+/** A direct message to the wallet on teia.art, with its text (cut at 300 characters). Bound in AbstractBot_Notification_Events. */
 class TeiaDm extends AbstractTransaction
 {
     public static function I(?User $user): self
@@ -26,6 +21,9 @@ class TeiaDm extends AbstractTransaction
         {
             $this->description = [
                 '💬 New direct message on Teia',
+                self::EMPTY_LINE,
+                '<i>“{###COMMENT###}”</i>',
+                self::EMPTY_LINE,
                 '- From: '.$this->presetSenderProfile(),
             ];
         }
@@ -35,6 +33,7 @@ class TeiaDm extends AbstractTransaction
             $this->url   = '{###DM_URL###}';
 
             $this->description = [
+                '> {###COMMENT###}',
                 '- From: '.$this->presetSenderProfile(),
             ];
 
