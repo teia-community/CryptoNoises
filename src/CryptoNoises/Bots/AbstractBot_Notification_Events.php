@@ -425,6 +425,12 @@ trait AbstractBot_Notification_Events
             $notification   = Notification\Transaction\ChatReply::I($user);
             $thresholdScope = null;
         }
+        else if ($notificationType == Enum\NotificationType::TeiaDm)
+        {
+            $notifyFilter   = OptionsNotifier::kNotify_Messages;
+            $notification   = Notification\Transaction\TeiaDm::I($user);
+            $thresholdScope = null;
+        }
         else if ($notificationType == Enum\NotificationType::Origination)
         {
             $notifyFilter   = OptionsNotifier::kNotify_Origination;
@@ -738,6 +744,7 @@ trait AbstractBot_Notification_Events
             case Enum\NotificationType::Origination:
             case Enum\NotificationType::ChatMessage:
             case Enum\NotificationType::ChatReply:
+            case Enum\NotificationType::TeiaDm:
             case Enum\NotificationType::BakerMissedRights:
             case Enum\NotificationType::BakerDalInsufficient:
             case Enum\NotificationType::BakerDalRecovered:
@@ -1137,6 +1144,14 @@ trait AbstractBot_Notification_Events
         if ($notificationType == Enum\NotificationType::ChatMessage)
         {
             $notification->bind('{###ENCRYPTED###}', !empty($customData['encrypted']) ? '🔒 End-to-end encrypted' : Notification::HIDE_ME);
+        }
+
+        if ($notificationType == Enum\NotificationType::TeiaDm)
+        {
+            $notification->bind('{###DM_URL###}', \CryptoCore\Setapp\TeiaChannels::ChannelUrl.rawurlencode((string) ($customData['channel_id'] ?? '')));
+
+            $text = self::CommentText($customData ?? [], 'teia-channel-message');
+            $notification->bind('{###COMMENT###}', $text !== null ? Notification::SafeText(mb_strimwidth($text, 0, 300, '…')) : Notification::HIDE_ME);
         }
 
         // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -1554,10 +1569,10 @@ trait AbstractBot_Notification_Events
 
     /** "Nov 27, 2026, 23:46 UTC (in 2 days, cycle 1427)" */
     /**
-     * A Teia comment's text: stored with the event, or fetched from its IPFS document (Teia's messages node first),
-     * with short timeouts: without it the notification just goes out without the text.
+     * A Teia comment's or DM's text: stored with the event, or fetched from its IPFS document (Teia's messages node
+     * first), with short timeouts: without it the notification just goes out without the text.
      */
-    private static function CommentText(array $customData): ?string
+    private static function CommentText(array $customData, string $documentType = 'teia-token-comment'): ?string
     {
         if (isset($customData[CustomData::kCOMMENT]))
             return trim((string) $customData[CustomData::kCOMMENT]) ?: null;
@@ -1575,7 +1590,7 @@ trait AbstractBot_Notification_Events
             $response = \CryptoNoisesTezos\Core\Http\SafeCurl::Fetch($url, 5, 64 * 1024);
             $document = $response->isOk() ? json_decode((string) $response->body, true) : null;
 
-            if (is_array($document) && ($document['type'] ?? '') == 'teia-token-comment' && is_string($document['content'] ?? null))
+            if (is_array($document) && ($document['type'] ?? '') == $documentType && is_string($document['content'] ?? null))
                 return trim($document['content']) ?: null;
         }
 

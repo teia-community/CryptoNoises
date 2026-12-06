@@ -30,6 +30,7 @@ abstract class NotificationType
 
     const ChatMessage                       = 'chat-message';
     const ChatReply                         = 'chat-reply';
+    const TeiaDm                            = 'teia-dm';
 
     // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 

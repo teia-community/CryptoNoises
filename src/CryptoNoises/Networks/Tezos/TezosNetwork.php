@@ -81,8 +81,9 @@ class TezosNetwork extends AbstractNetwork
 
         'CryptoNoises\Networks\Tezos\Hunters\TeiaCommentsHunter',
 
-        // Not a marketplace either: messages to a wallet in tez.cool's on-chain chats
+        // Not marketplaces either: messages to a wallet in on-chain chats (tez.cool, Teia DMs)
         'CryptoNoises\Networks\Tezos\Hunters\TezCoolHunter',
+        'CryptoNoises\Networks\Tezos\Hunters\TeiaChannelsHunter',
 
         // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
         // Deprecated Marketplaces

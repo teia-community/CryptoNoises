@@ -33,7 +33,7 @@ class OptionsNotifier
     const kNotify_Staking                       = 'notify_staking';
     const kNotify_Origination                   = 'notify_origination';
 
-    // Messages addressed to the wallet in on-chain chats (Chad Chat, Trollbox replies)
+    // Messages addressed to the wallet in on-chain chats (Chad Chat, Trollbox replies, Teia DMs)
     const kNotify_Messages                      = 'notify_messages';
 
     // Only ever fire for a wallet that is a baker

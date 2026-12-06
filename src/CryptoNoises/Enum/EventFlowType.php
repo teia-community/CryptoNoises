@@ -27,6 +27,7 @@ abstract class EventFlowType
 
     const ChatMessage                       = 'chat-message';                   // a message sent to a wallet (Chad Chat)
     const ChatReply                         = 'chat-reply';                     // a reply to the wallet's chat message (Trollbox)
+    const TeiaDm                            = 'teia-dm';                        // a direct message to the wallet on teia.art
 
     const AuctionStart                      = 'auction-start';
     const AuctionEndFailed                  = 'auction-failed';
