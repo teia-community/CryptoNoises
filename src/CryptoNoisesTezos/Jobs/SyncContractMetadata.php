@@ -87,29 +87,16 @@ class SyncContractMetadata extends AbstractJob
 
             // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
+            // A single author may be an address; other authors (names, {name, email} objects) are kept as JSON
             $authors = $json['authors'] ?? null;
+            $author  = is_array($authors) && count($authors) == 1 ? reset($authors) : $authors;
 
-            if (is_array($authors) && count($authors) == 1)
+            if (is_string($author) && (TezosAddress::IsWalletAddressValid($author) || TezosAddress::IsContractAddressValid($author)))
             {
-                $author = reset($authors);
-
-                if (TezosAddress::IsWalletAddressValid($author) || TezosAddress::IsContractAddressValid($author))
-                {
-                    $item['author_address'] = $author;
-                    $item['authors']        = null;
-                }
+                $item['author_address'] = $author;
+                $item['authors']        = null;
             }
-            else if (is_string($authors))
-            {
-                $author = $authors;
-
-                if (TezosAddress::IsWalletAddressValid($author) || TezosAddress::IsContractAddressValid($author))
-                {
-                    $item['author_address'] = $author;
-                    $item['authors']        = null;
-                }
-            }
-            else if ($authors)
+            else if ($authors && !is_string($authors))
             {
                 $item['authors'] = json_encode($authors);
             }
