@@ -46,7 +46,7 @@ final class OpsAlerts
             $text = "[$environment] $level: ".mb_substr($message, 0, 1500).($repeats ? " (+$repeats similar in the last hour)" : '');
 
             if ($matrixRoom !== '' && MatrixClient::IsConfigured())
-                MatrixClient::I()->sendMessage($matrixRoom, ['msgtype' => 'm.notice', 'body' => $text]);
+                self::SendMatrix($matrixRoom, $text);
 
             $telegram?->sendMessage(htmlspecialchars($text, ENT_QUOTES));
         }
@@ -58,6 +58,52 @@ final class OpsAlerts
         {
             self::$sending = false;
         }
+    }
+
+    /** Straight to the room, unless it fails or older alerts still wait in the outbox: then into the outbox, in order */
+    private static function SendMatrix(string $room, string $text): void
+    {
+        try
+        {
+            if (!Vss::db()->queryScalar("SELECT EXISTS (SELECT 1 FROM ops_alerts_outbox)"))
+            {
+                MatrixClient::I()->sendMessage($room, ['msgtype' => 'm.notice', 'body' => $text]);
+                return;
+            }
+        }
+        catch (Throwable $e)
+        {
+            error_log('OpsAlerts: '.$e->getMessage());
+        }
+
+        Vss::db()->query("INSERT INTO ops_alerts_outbox (body) VALUES (:b)", ['b' => $text]);
+    }
+
+    /**
+     * Sends the outbox, oldest first, with the time each alert was raised. Called by the Matrix sync loop once its
+     * syncs succeed again; throws at the first failure and keeps what is left. Alerts older than a day are dropped.
+     * @return int alerts sent
+     */
+    public static function FlushMatrixOutbox(): int
+    {
+        $room = Config::cfg()->matrixAlertsRoom;
+
+        if ($room === '')
+            return 0;
+
+        Vss::db()->query("DELETE FROM ops_alerts_outbox WHERE ts_created < NOW() - INTERVAL 1 DAY");
+
+        $sent = 0;
+
+        foreach (Vss::db()->query("SELECT id, UNIX_TIMESTAMP(ts_created) ts, body FROM ops_alerts_outbox ORDER BY id LIMIT 50") as $row)
+        {
+            $body = $row['body'].' (delayed, raised '.gmdate('H:i', (int) $row['ts']).' UTC)';
+            MatrixClient::I()->sendMessage($room, ['msgtype' => 'm.notice', 'body' => $body]);
+            Vss::db()->query("DELETE FROM ops_alerts_outbox WHERE id = :id", ['id' => $row['id']]);
+            $sent++;
+        }
+
+        return $sent;
     }
 
     /** @return int|null repeats since the last time this error went out; null when it is not to be sent now */
