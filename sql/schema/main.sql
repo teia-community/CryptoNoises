@@ -535,6 +535,14 @@ CREATE TABLE IF NOT EXISTS `ops_alerts_sent` (
   KEY `ts_sent` (`ts_sent`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Operator alerts that could not reach the Matrix room yet; the Matrix sync loop sends them once Matrix is back
+CREATE TABLE IF NOT EXISTS `ops_alerts_outbox` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `ts_created` timestamp NOT NULL DEFAULT current_timestamp(),
+  `body` text NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `matrix_users` (
   `matrix_ref` int unsigned NOT NULL AUTO_INCREMENT,
   `matrix_user_id` varchar(255) NOT NULL,

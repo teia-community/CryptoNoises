@@ -11,6 +11,7 @@ use CryptoNoises\Bots\Connections\MatrixCrossSigning;
 use CryptoNoises\Bots\Core\UserRequest;
 use CryptoNoises\Bots\Gates\MatrixBotGate;
 use CryptoNoises\Config;
+use CryptoNoises\Core\OpsAlerts;
 use CryptoNoises\Localize\Notification;
 use CryptoNoises\Localize\Phrase;
 use CryptoNoises\Models;
@@ -46,6 +47,8 @@ class MatrixBot extends AbstractCommand
      */
     private array $pendingWelcomes = [];
     const kWELCOME_DELAY_SEC        = 3;
+
+    const kSYNCS_BEFORE_OUTBOX      = 2;
 
     public function __construct()
     {
@@ -83,6 +86,8 @@ class MatrixBot extends AbstractCommand
             $this->logErr('ERROR: Cross-signing: '.$e->getMessage());
         }
 
+        $syncsOk = 0;
+
         while (Time::Microtime() - $tsStart <= Config::runTimeLimit() && !Shutdown::Requested())
         {
             Vss::dbCloseAll();
@@ -103,9 +108,15 @@ class MatrixBot extends AbstractCommand
 
                 $since = (string) ($data['next_batch'] ?? $since);
                 Models\Config::model()->setValue(self::kCFG_SYNC_SINCE, $since);
+
+                // Alerts that could not reach Matrix wait until syncs succeed again: just after the homeserver is
+                // back, pantalaimon has not synced the room yet, and refuses them or encrypts for missing devices
+                if (++$syncsOk >= self::kSYNCS_BEFORE_OUTBOX && ($sent = OpsAlerts::FlushMatrixOutbox()))
+                    $this->logMsg("Sent $sent delayed alert(s)");
             }
             catch (Throwable $e)
             {
+                $syncsOk = 0;
                 $this->logErr('ERROR: '.$e->getMessage());
                 sleep(10);
             }
