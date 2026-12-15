@@ -138,7 +138,7 @@ services:
     command: ["php-fpm"]
 
   nginx:
-    image: nginx:1.29-alpine
+    image: nginx:alpine
     depends_on: [php]
     environment:
       NGINX_ENTRYPOINT_LOCAL_RESOLVERS: "1"
