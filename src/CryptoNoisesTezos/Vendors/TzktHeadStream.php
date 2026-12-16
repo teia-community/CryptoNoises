@@ -16,7 +16,9 @@ use Throwable;
  * Optional by design: when the socket cannot be opened or drops, waitForHeadAbove() answers null and the caller polls
  * /head as before; the socket is tried again kRETRY_AFTER_SEC later. The connection is opened on the first wait and
  * kept between waits; SignalR closes a client it has not heard from for 30 s, so a periodic ping goes out while
- * waiting, and a connection that closed between waits is simply opened again.
+ * waiting, and a connection that closed between waits is simply opened again. The server pings too (every 10 s on
+ * TzKT), so a connection that has said nothing for kSILENT_SEC is dead even if it never closed - as through a proxy
+ * whose upstream vanished - and is given up rather than waited on.
  *
  * SignalR's JSON protocol: every message is JSON ended by the record separator 0x1E. The client opens with
  * {"protocol":"json","version":1}, the server answers {}. An invocation (type 1) of SubscribeToHead gets a completion
@@ -29,6 +31,7 @@ final class TzktHeadStream
     const kRETRY_AFTER_SEC      = 60;
     const kPING_EVERY_SEC       = 10;
     const kIDLE_REOPEN_SEC      = 25;           // SignalR drops a client it has not heard from for 30 s
+    const kSILENT_SEC           = 30;           // no message (head or the server's ping) for this long: dead
     const RS                    = "\x1e";
 
     private ?WebSocket $conn = null;
@@ -37,6 +40,7 @@ final class TzktHeadStream
     private int $failedAt = 0;
     private bool $wasDown = false;
     private int $lastWaitAt = 0;
+    private int $lastMessageAt = 0;
 
     /** @var callable(string): void */
     private $log;
@@ -83,16 +87,23 @@ final class TzktHeadStream
         $this->onHead = $onHead;
         $this->onClose = $stop;
 
+        $silent  = false;
         $timeout = $loop->addTimer($timeoutSec, $stop);
         $ping    = $loop->addPeriodicTimer(self::kPING_EVERY_SEC, fn () => $this->send(['type' => 6]));
-        $signals = $loop->addPeriodicTimer(1, function () use ($stop) {
+        $watch   = $loop->addPeriodicTimer(1, function () use ($stop, &$silent) {
             if (Shutdown::Requested())
                 $stop();
+            else if (time() - $this->lastMessageAt > self::kSILENT_SEC)
+            {
+                $silent = true;
+                $this->close();
+                $stop();
+            }
         });
 
         $loop->run();
 
-        foreach ([$timeout, $ping, $signals] as $timer)
+        foreach ([$timeout, $ping, $watch] as $timer)
             $loop->cancelTimer($timer);
 
         $this->lastWaitAt = time();
@@ -100,7 +111,7 @@ final class TzktHeadStream
         $this->onHead = $this->onClose = null;
 
         if ($this->conn === null)
-            return $this->down('the socket closed');
+            return $this->down($silent ? 'nothing heard for '.self::kSILENT_SEC.' s' : 'the socket closed');
 
         return $this->head;
     }
@@ -109,6 +120,9 @@ final class TzktHeadStream
     {
         $conn = $this->conn;
         $this->conn = null;
+
+        // A dead connection can come back to life later: what it says then must not reach the next one's buffer
+        $conn?->removeAllListeners('message');
         $conn?->close();
     }
 
@@ -134,11 +148,14 @@ final class TzktHeadStream
 
         \Ratchet\Client\connect(self::Url(), [], $headers, $loop)->then(
             function (WebSocket $conn) use (&$subscribed, $loop) {
-                $this->conn   = $conn;
-                $this->buffer = '';
-                $this->head   = null;
+                $this->conn          = $conn;
+                $this->buffer        = '';
+                $this->head          = null;
+                $this->lastMessageAt = time();
 
                 $conn->on('message', function ($message) use (&$subscribed, $loop) {
+                    $this->lastMessageAt = time();
+
                     if ($this->receive((string) $message) && !$subscribed)
                     {
                         $subscribed = true;
