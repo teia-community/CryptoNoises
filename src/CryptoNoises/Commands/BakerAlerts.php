@@ -34,6 +34,7 @@ class BakerAlerts extends AbstractCommand
 {
     const kPASS_INTERVAL_SEC        = 600;
     const kMISSED_INTERVAL_SEC      = 15;           // missed rights are monitoring: polled this often without the WebSocket
+    const kHEAD_WAIT_SEC            = 30;           // longest wait for the next block on the WebSocket before checking anyway
     const kFINALITY_LEVELS          = 2;            // Tenderbake: a block is final two blocks later
     const kWINDOW_SEC               = 3600;         // missed rights are counted over the last hour
 
@@ -98,7 +99,7 @@ class BakerAlerts extends AbstractCommand
                 break;
 
             // The next check comes with the next block, pushed over TzKT's WebSocket; without it, a poll
-            $head = $stream?->waitForHeadAbove($seenHead, self::kPASS_INTERVAL_SEC);
+            $head = $stream?->waitForHeadAbove($seenHead, self::kHEAD_WAIT_SEC);
 
             if ($head === null)
                 sleep(self::kMISSED_INTERVAL_SEC);
