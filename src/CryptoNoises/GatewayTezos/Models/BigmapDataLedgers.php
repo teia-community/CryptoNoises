@@ -219,6 +219,64 @@ class BigmapDataLedgers
         return $holders ?: null;
     }
 
+    /**
+     * A token of the collection that $ownerAddress holds, most recently received first. Same id mapping as
+     * GetActiveHoldersWalletsForCollection.
+     */
+    public static function GetHeldTokenIdInCollection(string $tokenAddress, string $collectionId, string $ownerAddress): ?string
+    {
+        $contractAdid = \CryptoNoisesTezos\Core\TezosAddress::GetAdidByAddress($tokenAddress);
+
+        if ($contractAdid == null)
+            return null;
+
+        $params = [
+            'exkey_token_address'   => \CryptoNoisesTezos\Core\Bigmap::KeyToExkey($tokenAddress),
+            'exkey_owner'           => \CryptoNoisesTezos\Core\Bigmap::KeyToExkey($ownerAddress),
+            'state_active'          => Models\BigmapDataAbstract::kSTATE_Active,
+            'contract_adid'         => $contractAdid,
+            'collection_id'         => $collectionId,
+        ];
+
+        $refCol = "
+            JOIN ".Models\TokensRefCollection::model()->tableName()." AS ref_col
+                ON ref_col.token_unid = l.exkey_token_id
+                AND ref_col.contract_adid = :contract_adid
+                AND ref_col.collection_id = :collection_id
+        ";
+
+        $tokenId = Vss::dbTezos()->queryScalar("
+            SELECT l.exkey_token_id
+            FROM ".Models\BigmapDataLedger::model()->tableName()." AS l
+            $refCol
+            WHERE l.exkey_address = :exkey_owner
+                AND l.exkey_token_address = :exkey_token_address
+                AND l.state = :state_active
+                AND l.value_num > 0
+            ORDER BY l.last_level DESC
+            LIMIT 1
+        ", $params);
+
+        if ($tokenId === null)
+        {
+            $tokenId = Vss::dbTezos()->queryScalar("
+                SELECT l.exkey_token_id
+                FROM ".Models\BigmapDataLedgerLight::model()->tableName()." AS l
+                $refCol
+                WHERE l.value = :exkey_owner
+                    AND l.exkey_token_address = :exkey_token_address
+                    AND l.state = :state_active
+                ORDER BY l.last_level DESC
+                LIMIT 1
+            ", $params);
+        }
+
+        if ($tokenId === null || (int) $tokenId < 0)
+            return null;
+
+        return (string) $tokenId;
+    }
+
     public static function GetTokenCurrentEditions(string $tokenAddress, string $tokenId): ?int
     {
         $exkeyTokenAddress = \CryptoNoisesTezos\Core\Bigmap::KeyToExkey($tokenAddress);

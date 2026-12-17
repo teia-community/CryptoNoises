@@ -19,7 +19,7 @@ class CollectionOffer_InCoins extends AbstractTransaction
         if (self::IsTelegram())
         {
             $this->description = [
-                '🟠 You received an offer for collection "'.$this->presetNftName().'" in the amount of <b>{###AMOUNT_TOTAL###}</b>',
+                '🟠 You received a collection offer on your "'.$this->presetNftName().'" in the amount of <b>{###AMOUNT_TOTAL###}</b>',
                 '{###AMOUNT_TOTAL_CONVERTED###}',
                 '- Sender: '.$this->presetSenderProfile(),
                 '- Marketplace: '.$this->presetMarketplace(),
@@ -27,7 +27,7 @@ class CollectionOffer_InCoins extends AbstractTransaction
         }
         else if(self::IsDiscord())
         {
-            $this->title = ['You received an offer for collection "'.$this->presetNftName().'"'];
+            $this->title = ['You received a collection offer on your "'.$this->presetNftName().'"'];
             $this->url   = '{###TOKEN_STORE_URL###}';
 
             $this->description = [
