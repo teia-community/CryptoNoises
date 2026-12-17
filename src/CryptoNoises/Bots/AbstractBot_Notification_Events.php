@@ -1533,6 +1533,7 @@ trait AbstractBot_Notification_Events
         $first = $customData['level_first'] ?? null;
         $last  = $customData['level_last'] ?? null;
         $bindOrHide('{###LEVELS###}', $first === null ? null : ($first == $last ? "$first" : "$first – $last"));
+        $bindOrHide('{###MISSED_BLOCK_URL###}', $first === null ? null : $network->getBlockPublicUrl((int) $first));
 
         // DAL participation in the cycle
         if (isset($customData['dal_attestable']))

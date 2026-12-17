@@ -227,6 +227,11 @@ class TezosNetwork extends AbstractNetwork
         return 'https://tzkt.io/'.$hash.($counter > 0 ? '/'.$counter : '');
     }
 
+    public function getBlockPublicUrl(int $level): ?string
+    {
+        return $level > 0 ? 'https://tzkt.io/'.$level : null;
+    }
+
     private static array $operationGroups = [];
 
     /**
