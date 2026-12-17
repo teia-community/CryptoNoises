@@ -3,6 +3,7 @@
 namespace CryptoNoisesTezos\Models;
 
 use CryptoCore\Vss\Vss;
+use CryptoCore\Vss\VssDbExp;
 use CryptoCore\Vss\VssModel;
 
 class ProfilesTzkt extends VssModel
@@ -53,6 +54,9 @@ class ProfilesTzkt extends VssModel
 
     public function save(int $profileAdid, array $data): bool
     {
+        // ON UPDATE CURRENT_TIMESTAMP only fires when a value changes; an unchanged profile must still count as fresh
+        $data['ts_updated'] = VssDbExp::now();
+
         return (bool) Vss::dbTezos()->update($this->tableName(), $data, ['profile_adid' => $profileAdid]);
     }
 }
