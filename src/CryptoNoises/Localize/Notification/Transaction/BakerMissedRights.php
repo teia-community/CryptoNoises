@@ -26,7 +26,7 @@ class BakerMissedRights extends AbstractTransaction
         if (self::IsTelegram())
         {
             $this->description = [
-                '🚨 <a href="{###BAKER_URL###}">{###BAKER_NAME###}</a> {###MISSED_SUMMARY###}',
+                '🚨 {###BAKER_NAME###} <a href="{###MISSED_BLOCK_URL###}">{###MISSED_SUMMARY###}</a>',
                 '- Attestations missed within the last hour: <b>{###MISSED_ATTESTATIONS###}</b>',
                 '- Blocks missed: <b>{###MISSED_BLOCKS###}</b>',
                 '- Levels: {###LEVELS###}',
@@ -35,7 +35,7 @@ class BakerMissedRights extends AbstractTransaction
         else if (self::IsDiscord())
         {
             $this->title = ['{###BAKER_NAME###} {###MISSED_SUMMARY###}'];
-            $this->url   = '{###BAKER_URL###}';
+            $this->url   = '{###MISSED_BLOCK_URL###}';
 
             $this->description = [
                 '- Attestations missed within the last hour: {###MISSED_ATTESTATIONS###}',
@@ -47,6 +47,7 @@ class BakerMissedRights extends AbstractTransaction
         }
 
         $this->buttons[] = [
+                NotificationButton::Link('Block on TzKT', '{###MISSED_BLOCK_URL###}'),
                 NotificationButton::Link('Baker on TzKT', '{###BAKER_URL###}'),
         ];
     }
