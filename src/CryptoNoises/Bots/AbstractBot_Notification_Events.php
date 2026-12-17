@@ -102,6 +102,17 @@ trait AbstractBot_Notification_Events
         /** @var Token $tokenEntity */
         $tokenEntity = null;
 
+        // A collection offer's token_id is the collection id, not a token: show the recipient's own token from it
+        if ($notificationItem['notification_type'] == Enum\NotificationType::CollectionOffer
+            && $eventItem['token_address'] && $eventItem['token_id'] !== null)
+        {
+            $eventItem['token_id'] = GatewayTezos\Models\BigmapDataLedgers::GetHeldTokenIdInCollection(
+                $eventItem['token_address'], (string) $eventItem['token_id'], (string) $notificationItem['owner_address']);
+
+            if ($eventItem['token_id'] === null)
+                throw new NotificationSendSkippedException('Recipient holds no token of the collection');
+        }
+
         if ($eventItem['token_address'] && $eventItem['token_id'] !== null)
         {
             $tokenEntity = GatewayTezos\Tokens::GetTokenDetails($eventItem['token_address'], $eventItem['token_id'], true);

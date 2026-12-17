@@ -21,10 +21,10 @@ use Exception;
  *                             payouts. It is read with the shared purchase handler, like any accepted offer.
  *   collection_offer          an offer, which is only news to the people holding tokens from that collection.
  *                             Resolving them needs the collection's tokens to be known locally by the same
- *                             (contract, collection_id) objkt.com uses, which holds for collections minted
- *                             through objkt.com and not for, say, an objkt.com offer on an fx(hash) collection.
- *                             Where they cannot be resolved the event carries no recipients, which is how the
- *                             existing collection-offer handling already behaves.
+ *                             (contract, collection_id) objkt.com uses, which holds for objkt.com collections
+ *                             and fx(hash) projects (collection_id = issuer id). Where they cannot be resolved
+ *                             the event carries no recipients. token_id holds the collection id; the notifier
+ *                             shows each recipient's own token from it.
  */
 class ObjktComProjectOffersHunter extends AbstractHunter
 {
